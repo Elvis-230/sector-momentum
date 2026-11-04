@@ -1,0 +1,68 @@
+"""After-close research refresh. Never executes broker orders."""
+import json
+import logging
+import os
+from datetime import datetime, timezone
+from google.cloud import storage
+from google.api_core.exceptions import NotFound, PreconditionFailed
+from sqlalchemy import create_engine
+from market_schedule import latest_completed_session
+from pipeline import fetch_prices, run
+
+log = logging.getLogger(__name__)
+
+
+def read_current(blob):
+    try:
+        blob.reload()
+        generation = blob.generation
+        # Pin the read to the generation used for the eventual atomic replacement.
+        data = json.loads(blob.download_as_text(if_generation_match=generation))
+        return data, generation
+    except NotFound:
+        return {}, 0
+
+
+def publish(bucket, result):
+    """Atomic latest pointer; concurrent/late runs cannot roll dates backwards."""
+    payload = json.dumps(result, allow_nan=False)
+    archive = bucket.blob(f"history/{result['as_of']}.json")
+    try:
+        archive.upload_from_string(payload, content_type='application/json', if_generation_match=0)
+    except PreconditionFailed:
+        pass  # Keep the original historical research snapshot for this session.
+    latest = bucket.blob('latest.json')
+    for _ in range(3):
+        try:
+            previous, generation = read_current(latest)
+            if previous.get('as_of', '') >= result['as_of']:
+                log.info('Current results are already at least as recent: %s', previous['as_of'])
+                return False
+            latest.upload_from_string(payload, content_type='application/json',
+                                      if_generation_match=generation)
+            return True
+        except PreconditionFailed:
+            continue
+    raise RuntimeError('Concurrent update prevented publication; retry the job')
+
+
+def main():
+    logging.basicConfig(level=logging.INFO)
+    expected = latest_completed_session()
+    bucket = storage.Client().bucket(os.environ['RESULTS_BUCKET'])
+    current, _ = read_current(bucket.blob('latest.json'))
+    if current.get('as_of', '') >= str(expected):
+        log.info('No update needed for %s (holiday/weekend or duplicate run)', expected)
+        return
+    # If the provider has not published the completed bar, fail and preserve prior results.
+    prices = fetch_prices(through_date=expected)
+    engine = create_engine('sqlite:///:memory:')
+    result = run(prices, engine)
+    result['updated_at'] = datetime.now(timezone.utc).isoformat()
+    result['price_records'] = int(prices.notna().sum().sum())
+    result['schedule'] = '5:30 PM America/New_York on weekdays; NYSE holidays skipped'
+    changed = publish(bucket, result)
+    log.info('Refresh complete: session=%s published=%s', result['as_of'], changed)
+
+if __name__ == '__main__':
+    main()

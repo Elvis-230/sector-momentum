@@ -28,9 +28,11 @@ There is no broker client or order submission code.
 
 Public dashboard: https://sector-momentum-838557212199.us-east4.run.app
 
-The `web/` directory contains the read-only dashboard and its Cloud Run deployment
-script. See `web/README.md` for local preview and deployment instructions. The page
-shows saved research results; it does not run the market-data pipeline.
+The `web/` directory contains the read-only dashboard. The daily refresh job
+(`refresh.py`) and deployment script (`deploy_daily.sh`) are in the repository root.
+See `web/README.md` for local preview, scheduling, and deployment details. The
+public page reads the last successfully published research results; it never
+executes trades or triggers the updater.
 
 ## Shared repository
 
@@ -140,22 +142,38 @@ it does not contain a trained forecasting model.
 - yfinance emitted pandas deprecation warnings; the run completed successfully.
 - No performance/backtest claims have been made.
 
+## Automatic daily updates
+
+The public dashboard reads the latest validated JSON snapshot from private Cloud
+Storage. Cloud Scheduler starts `sector-daily-refresh` at **5:30 PM Eastern on
+weekdays** (`America/New_York`); the NYSE calendar skips market holidays and handles
+early closes and daylight saving time. The job includes the completed session's
+bar only after a one-hour post-close buffer and rejects incomplete provider data.
+Failed updates preserve the last successful snapshot. The page checks for new
+results every five minutes and shows session date, last successful update, and a
+stale-data status. Daily recalculation does not execute trades.
+
+The first deployed refresh succeeded on November 4, 2026, publishing all eleven
+sector scores and target allocations. Local tests now total **19 passing tests**.
+Initial November 2 sample data remains in `latest-targets.json`; the cloud API
+returns the current published result. See `web/README.md` for the operational
+runbook, access roles, retry behavior, and limitations.
+
+Durable cloud history contains daily result JSON, not the full historical SQL
+price database. Cloud SQL integration is still pending.
+
 ## Next implementation milestones
 
-1. Resolve the allocation/cash-policy difference above with the professor.
+1. Resolve the allocation/cash-policy difference above before changing the baseline.
 2. Add a monthly backtest with next-session execution, transaction costs, cash
    treatment, and SPY comparison; evaluate drawdown, turnover, and Sharpe.
-3. Provision Cloud SQL MySQL, configure authenticated connection and secrets, then
-   run an integration test against the professor's exact schema.
-4. Build a container and deploy a Cloud Run Job. Cloud Run jobs execute a task and
-   exit: https://docs.cloud.google.com/run/docs/create-jobs
-5. Add exchange-calendar-aware monthly rebalance scheduling and daily ingestion.
-6. Implement paper broker reconciliation, including sells, open orders, partial fills,
-   duplicate-order prevention, and an explicit paper-only endpoint.
+3. Provision Cloud SQL MySQL and integrate durable historical prices and audit data.
+4. Implement paper broker reconciliation with duplicate-order prevention and an
+   explicit paper-only endpoint.
 
-Current cloud state: the GCP project exists and a public read-only dashboard is
-deployed as the `sector-momentum` Cloud Run service in `us-east4`. No Cloud SQL
-instance, Cloud Run pipeline job, Scheduler trigger, or broker connection is configured.
+Current cloud state: public Cloud Run dashboard, private daily Cloud Run refresh
+job, private Cloud Storage results bucket, and enabled Cloud Scheduler trigger
+are configured in `us-east4`. No broker connection is configured.
 
 Technical reference for adjusted-price download behavior:
 https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html

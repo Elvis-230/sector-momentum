@@ -1,30 +1,59 @@
-# GCP dashboard hosting
+# Daily dashboard
 
-This directory serves a static snapshot of the validated research results. It has
-no database or brokerage connection. The container runs as a non-root user and
-serves only the dashboard page; requests for source files return 404.
+The dashboard serves a public, read-only page and `/api/results`. In GCP, it reads
+`latest.json` from the private results bucket using its runtime identity; visitors
+receive only the research snapshot. No write endpoint is exposed.
 
-Local preview:
-
-```sh
-python server.py
-```
-
-Open http://localhost:8080. `PORT` can override the default port.
-
-Cloud Run deployment:
+Local preview, from the repository root:
 
 ```sh
-bash deploy.sh
+pip install -r requirements.txt
+PYTHONPATH=. python web/server.py
 ```
 
-The deployment script enables the required APIs, creates a dedicated build account
-and a runtime account, grants the build account `roles/run.builder`, deploys the
-container, and grants anonymous read access to the dashboard via `roles/run.invoker`.
-It uses the Sector Momentum project in `us-east4`, with zero minimum instances
-and a maximum of one instance. Builds, stored images, and usage may incur charges.
-The runtime account receives no project roles from this script.
+Open http://localhost:8080. Local mode uses the bundled `latest-targets.json`.
 
-Deployments require project administration permissions. Review and authorize the
-permission changes before running the script. Updating market data still requires
-running the pipeline and replacing the saved HTML snapshot.
+## Daily refresh design
+
+`refresh.py` selects the latest NYSE session whose official closing time is at least
+one hour in the past, downloads adjusted prices through that session, validates the
+full universe, and reuses the original scoring and allocation pipeline. It rejects
+delayed provider data rather than publishing an incomplete or old bar as current.
+
+`latest.json` is replaced atomically with a generation precondition. The updater
+never replaces a newer session with an older one. An original research snapshot
+for each session is kept as `history/YYYY-MM-DD.json`. Repeated runs for an already
+published session exit without changing it. A provider or upload failure preserves
+the previous latest snapshot. Errors appear in Cloud Run job logs. The dashboard
+marks results stale when a newer completed session should be available.
+
+The scheduled job uses transient in-memory SQL tables for validation and local audit
+calculations. Durable cloud storage currently contains result JSON snapshots, not
+the full historical SQL price database. Cloud SQL integration remains future work.
+
+## GCP deployment
+
+Run `bash deploy_daily.sh` from the repository root after reviewing its access
+changes. It builds `Dockerfile.dashboard` using the existing build service account,
+creates a private Cloud Storage results bucket, creates dedicated updater and
+scheduler identities, and configures:
+
+- `sector-momentum`: the existing public dashboard, bucket object-reader access.
+- `sector-daily-refresh`: a private Cloud Run job, bucket object-user access.
+- `sector-after-close`: Cloud Scheduler at `30 17 * * 1-5`, time zone
+  `America/New_York`, authenticated with OAuth as the dedicated scheduler identity.
+- Scheduler identity: invoker permission on only the refresh job.
+
+The NYSE calendar handles holidays, early closes, and daylight saving time. The
+weekday trigger is 5:30 PM Eastern (90 minutes after a regular close). Holidays
+and duplicate runs are no-ops. Cloud Run retries a failed task up to three times;
+Scheduler also retries failed dispatches. Provider outages lasting beyond these
+retries require a manual rerun or the next scheduled attempt. No trade orders are
+submitted. Builds, stored images/results, Scheduler, and execution can incur costs.
+
+Initial publication is tested with an immediate job execution before the web
+service switches to the new image. To manually refresh:
+
+```sh
+gcloud run jobs execute sector-daily-refresh --project elvis-sector-momentum-20261103 --region us-east4 --wait
+```
