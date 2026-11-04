@@ -24,6 +24,12 @@ table names. SQLite is the runnable local default. MySQL connection settings are
 supported; an actual Cloud SQL connection has not yet been configured or tested.
 There is no broker client or order submission code.
 
+## Web dashboard
+
+The `web/` directory contains the read-only dashboard and its Cloud Run deployment
+script. See `web/README.md` for local preview and deployment instructions. The page
+shows saved research results; it does not run the market-data pipeline.
+
 ## Shared repository
 
 Clone this private repository after accepting GitHub collaborator access:
