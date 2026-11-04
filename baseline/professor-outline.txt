@@ -1,0 +1,419 @@
+
+
+                     
+Sector Momentum Strategies
+looking for some equity trading strategies that leverage sector momentum 
+Here are structured equity trading strategies that leverage 
+sector momentum
+, ranging from classic quantitative rotational models to hybrid macro-technical approaches.
+1. Cross-Sectional Sector Rotation (The 12-1 Momentum Model)
+This is a benchmark quantitative approach derived from academic literature (such as Mebane Faber’s relative strength models) adapted for the 11 major U.S. Global Industry Classification Standard (GICS) sectors via liquid ETFs (e.g., XLK, XLF, XLV, XLE, etc.).
+Universe:
+ The 11 standard sector SPDR ETFs.
+Lookback / Formation Period:
+ Calculate the 
+12-minus-1 month total return
+ for each sector ETF. (Skipping the most recent 1-month return helps avoid short-term mean-reversion noise and liquidity traps).
+Selection & Weighting:
+ Rank the sectors from highest to lowest based on their 12-1 performance. Go long the 
+top 3 sectors
+, weighted equally (or volatility-weighted inverse to their recent standard deviation).
+Rebalancing & Execution:
+ Rebalance 
+monthly
+; rotate out of lagging sectors and into newly qualified leaders.
+Risk Overlay (Absolute Momentum Filter):
+ To prevent severe drawdowns during broad market bear phases, add an absolute trend filter: 
+Only
+ hold a sector if its price is also 
+above its 200-day simple moving average
+. If a top-ranked sector fails this filter, move that slice of capital into cash or short-term Treasuries.
+2. Business-Cycle Phase & Momentum Hybrid
+Sectors behave differently depending on where the macro economy sits within the business cycle (Early-Cycle, Mid-Cycle, Late-Cycle, Recession). Pure momentum can sometimes chase overextended groups; pairing it with a cyclical filter improves resilience.
+Universe:
+ Cyclical sectors (Consumer Discretionary, Industrials, Financials, Materials, Technology) vs. Defensive sectors (Utilities, Consumer Staples, Healthcare).
+Signal Construction:
+Monitor macroeconomic indicators (e.g., ISM Manufacturing PMI trend, Treasury yield curve slope).
+Rank sectors using a 
+3-month rate of change (ROC)
+ or 60-day momentum score.
+Execution Strategy:
+Expansion / Accelerating PMI:
+ Overweight top-performing cyclical sectors.
+Contraction / Decelerating PMI:
+ Restrict momentum selection strictly to top-performing defensive sectors.
+Exit / Stop-Loss Rule:
+ Implement a dynamic trailing stop (e.g., 2 ATR or a close below the rising 50-day exponential moving average) on individual sector holdings to cut losses when institutional rotation reverses abruptly.
+3. Intra-Sector Stock Momentum (Industry Momentum)
+Academic research demonstrates that individual stock momentum is heavily driven by 
+industry/sector momentum
+—meaning winning stocks tend to cluster inside winning sectors. This strategy targets individual equities displaying high relative strength 
+exclusively within
+ leading sectors.
+Universe:
+ S&P 500 component stocks mapped to their respective sectors.
+Screening Steps:
+Rank the 11 sectors using a 6-month relative strength score against the S&P 500 (SPY).
+Isolate the 
+top 2 leading sectors
+.
+Within those two winning sectors, run a cross-sectional screen to pick the top 5 individual stocks with the highest 3-month or 6-month momentum (measured by risk-adjusted return or Sharpe ratio).
+Portfolio Construction:
+ Hold a basket of 10 stocks (5 from each of the top 2 sectors).
+Rebalancing:
+ Bi-weekly or monthly. If a sector drops out of the top 2 overall ranks during a rebalance, liquidate all underlying stock positions from that sector and reallocate to the new sector leader.
+Suggested Next Steps
+Backtest a monthly sector rotation script using historical daily price data (e.g., via 
+pandas
+ and 
+yfinance
+) to check Sharpe ratios and max drawdowns across different lookback windows (3M, 6M, 12M).
+Set up a database schema table in MySQL to log daily sector ETF closes and automate monthly rank calculations.
+detailed steps need to build a paper trading process of the sector ETF with calculated percentages based on prediction of sector performance along with other factor to predict sector performance 
+Building an automated paper trading framework that integrates 
+sector momentum
+ alongside 
+multivariate factor predictions
+ (such as valuation, volatility, and trend strength) requires a structured pipeline.
+Below is an end-to-end architectural roadmap and implementation workflow, utilizing Python, a relational database, and an API broker for paper execution.
+Phase 1: Define the Factor & Momentum Scoring Universe
+To compute dynamic allocations (percentages) across the 11 GICS sector SPDR ETFs (
+XLK
+, 
+XLF
+, 
+XLV
+, 
+XLE
+, 
+XLI
+, 
+XLP
+, 
+XLY
+, 
+XLC
+, 
+XLRE
+, 
+XLB
+, 
+XLU
+), define a scoring function that combines multiple predictive factors:
+Momentum Score (
+M
+):
+ 12-minus-1 month return (skipping the most recent month to avoid short-term noise).
+Trend Filter (
+T
+):
+ Binary flag or distance metric relative to the 200-day Simple Moving Average (
+P>SM
+A
+200
+).
+Volatility / Risk Score (
+V
+):
+ Inverse of 60-day annualized realized volatility (favoring steadier compounding sectors).
+Valuation / Mean Reversion Factor (
+R
+):
+ Relative price-to-earnings or distance from 50-week moving average to penalize over-extended bubbles.
+Composite Factor Model Formula:
+Scor
+e
+i
+=
+w
+1
+(
+M
+i
+)+
+w
+2
+(
+V
+i
+)+
+w
+3
+(
+T
+i
+R
+i
+)
+Where weights (
+w
+1
+,
+w
+2
+,
+w
+3
+) sum to 1.0.
+Phase 2: System Architecture & Data Pipeline
+Construct your script to run on a scheduled interval (e.g., monthly rebalance or weekly review) using a robust stack:
+Data Ingestion:
+ 
+yfinance
+ or institutional market data APIs for daily adjusted closes and macro factors.
+Storage:
+ A local or cloud MySQL database to maintain rolling historical scores and audit trade decisions.
+Execution Broker:
+ An API-enabled paper trading environment (e.g., Alpaca API or Interactive Brokers) to safely place simulated target-weight orders.
+Phase 3: Python Implementation Blueprint
+Here is a modular Python template showing how to calculate multi-factor scores, transform them into target portfolio percentages, and dispatch the target weights to a paper broker API.
+Python
+import os
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from datetime import datetime, timedelta
+# Define Sector Universe
+SECTORS = ['XLK', 'XLF', 'XLV', 'XLE', 'XLI', 'XLP', 'XLY', 'XLC', 'XLRE', 'XLB', 'XLU']
+def fetch_sector_data(tickers, lookback_years=2):
+    end_date = datetime.now()
+    start_date = end_date - timedelta(days=int(365 * lookback_years))
+    data = yf.download(tickers, start=start_date, end=end_date, progress=False)['Adj Close']
+    return data
+def calculate_factor_scores(prices: pd.DataFrame):
+    scores = pd.DataFrame(index=prices.columns)
+    
+    # 1. Momentum: 12-1 Month Return (approx. 252 trading days minus 21 trading days)
+    scores['Momentum_12_1'] = (prices.shift(21).iloc[-1] / prices.shift(252).iloc[-1]) - 1.0
+    
+    # 2. Volatility: Inverse of 60-day rolling volatility
+    daily_returns = prices.pct_change()
+    vol_60d = daily_returns.rolling(window=60).std().iloc[-1] * np.sqrt(252)
+    scores['Inv_Volatility'] = 1.0 / vol_60d
+    
+    # 3. Trend Filter: Distance above 200-day SMA
+    sma_200 = prices.rolling(window=200).mean().iloc[-1]
+    current_price = prices.iloc[-1]
+    scores['Trend_200d'] = (current_price - sma_200) / sma_200
+    
+    # Normalize factors using Z-score standardization across cross-section
+    normalized = pd.DataFrame(index=scores.index)
+    for col in scores.columns:
+        mean_val = scores[col].mean()
+        std_val = scores[col].std()
+        normalized[col] = (scores[col] - mean_val) / (std_val if std_val != 0 else 1)
+        
+    # Composite Score (equal weighting across factors)
+    normalized['Composite'] = normalized.mean(axis=1)
+    
+    # Absolute Trend Guardrail: If price < 200 SMA, force composite score negative/zero
+    above_sma = current_price > sma_200
+    normalized.loc[~above_sma, 'Composite'] = -999.0  # Disqualify from long selection
+    
+    return normalized['Composite']
+def allocate_weights(composite_scores: pd.Series, top_n: int = 3):
+    # Filter out disqualified sectors
+    valid_scores = composite_scores[composite_scores > -500]
+    
+    # Pick top N sectors
+    top_sectors = valid_scores.nlargest(top_n)
+    
+    if len(top_sectors) == 0:
+        return {} # 100% cash / defensive fallback
+        
+    # Softmax or proportional weighting among the top performers
+    positive_scores = top_sectors - top_sectors.min() + 0.01 # ensure positive
+    weights = positive_scores / positive_scores.sum()
+    
+    return weights.to_dict()
+# Example execution flow
+if __name__ == "__main__":
+    prices_df = fetch_sector_data(SECTORS)
+    factor_scores = calculate_factor_scores(prices_df)
+    target_weights = allocate_weights(factor_scores, top_n=3)
+    
+    print("Calculated Target Portfolio Weights:")
+    for sector, weight in target_weights.items():
+        print(f"  {sector}: {weight:.2%}")
+Phase 4: Paper Execution & Automated Reconciliation
+Broker Integration:
+ Instantiate your paper trading client (e.g., using 
+alpaca-py
+).
+Target-Weight Execution Logic:
+Query the paper account for total equity and current open positions (
+get_all_positions()
+).
+Calculate the dollar value target for each security (
+AccountEquity
+TargetWeight
+).
+Compute the delta between current holdings and target values, then generate market or limit orders to rebalance.
+Logging & Monitoring:
+ Write a wrapper that logs execution fills, slippage, and daily portfolio values to your database. Schedule the script using cron (Linux) or Task Scheduler (Windows) to run on your chosen cadence (e.g., the first trading day of every month).
+Suggested Next Steps
+Select your target paper brokerage API (e.g., Alpaca Paper Trading) and generate sandbox API keys.
+Choose your preferred factor weighting configuration (e.g., 60% Momentum, 40% Inverse Volatility) to test in a backtesting script before going live with paper orders.
+use our database tables 
+Here is a robust MySQL database schema and a complete Python implementation designed for your quantitative financial stack (
+sqlalchemy
+, 
+pymysql
+, 
+pandas
+, 
+yfinance
+). This script handles data ingestion, factor scoring, historical score persistence, and trade audit logging.
+Part 1: MySQL Database Schema (DDL)
+Run these SQL statements in your MySQL instance (e.g., Google Cloud SQL MySQL) to create the necessary tables for historical prices, factor scores, and trade audit logs.
+SQL
+CREATE DATABASE IF NOT EXISTS sector_momentum_db;
+USE sector_momentum_db;
+-- 1. Daily Adjusted Close Prices for Sector ETFs
+CREATE TABLE IF NOT EXISTS sector_prices (
+    ticker VARCHAR(10) NOT NULL,
+    trade_date DATE NOT NULL,
+    adj_close DECIMAL(10, 4) NOT NULL,
+    PRIMARY KEY (ticker, trade_date)
+) ENGINE=InnoDB;
+-- 2. Rolling Factor Scores & Composite Rankings
+CREATE TABLE IF NOT EXISTS factor_scores_history (
+    calc_date DATE NOT NULL,
+    ticker VARCHAR(10) NOT NULL,
+    momentum_12_1 DECIMAL(8, 4),
+    inv_volatility DECIMAL(8, 4),
+    trend_200d DECIMAL(8, 4),
+    composite_score DECIMAL(8, 4),
+    is_qualified BOOLEAN,
+    PRIMARY KEY (calc_date, ticker)
+) ENGINE=InnoDB;
+-- 3. Trade Execution & Portfolio Audit Log
+CREATE TABLE IF NOT EXISTS trade_audit_log (
+    execution_id INT AUTO_INCREMENT PRIMARY KEY,
+    rebalance_date DATETIME NOT NULL,
+    ticker VARCHAR(10) NOT NULL,
+    target_weight DECIMAL(5, 4),
+    target_shares DECIMAL(10, 2),
+    execution_status VARCHAR(50),
+    notes TEXT
+) ENGINE=InnoDB;
+Part 2: End-to-End Python Pipeline Script
+This Python script connects to your MySQL database, ingests the latest ETF data via 
+yfinance
+, computes the multi-factor scores, saves the historical audit trail to MySQL, and prepares target weights for paper execution.
+import os
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from datetime import datetime
+from sqlalchemy import create_engine, text
+# Database Connection Configuration (Update with your credentials or environment variables)
+DB_USER = os.getenv("DB_USER", "root")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "password")
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = os.getenv("DB_PORT", "3306")
+DB_NAME = os.getenv("DB_NAME", "sector_momentum_db")
+DATABASE_URI = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+engine = create_engine(DATABASE_URI)
+SECTORS = ['XLK', 'XLF', 'XLV', 'XLE', 'XLI', 'XLP', 'XLY', 'XLC', 'XLRE', 'XLB', 'XLU']
+def fetch_and_store_prices(tickers):
+    print("Ingesting latest sector prices from yfinance...")
+    end_date = datetime.now()
+    start_date = end_date - pd.Timedelta(days=730) # 2 years of history for SMA & Volatility
+    
+    data = yf.download(tickers, start=start_date, end=end_date, progress=False)['Adj Close']
+    
+    # Flatten dataframe for SQL insertion
+    df_melted = data.reset_index().melt(id_vars=['Date'], value_vars=tickers, var_name='ticker', value_name='adj_close')
+    df_melted.rename(columns={'Date': 'trade_date'}, inplace=True)
+    df_melted = df_melted.dropna()
+    
+    # Insert/Upsert into MySQL
+    with engine.begin() as conn:
+        for _, row in df_melted.iterrows():
+            conn.execute(text("""
+                INSERT INTO sector_prices (ticker, trade_date, adj_close)
+                VALUES (:ticker, :trade_date, :adj_close)
+                ON DUPLICATE KEY UPDATE adj_close = :adj_close
+            """), {"ticker": row['ticker'], "trade_date": row['trade_date'].strftime('%Y-%m-%d'), "adj_close": float(row['adj_close'])})
+    print("Price ingestion and database sync complete.")
+    return data
+def calculate_and_store_factors(prices: pd.DataFrame):
+    print("Calculating multi-factor scores...")
+    calc_date = prices.index[-1].strftime('%Y-%m-%d')
+    scores = pd.DataFrame(index=prices.columns)
+    
+    # 1. Momentum: 12-minus-1 month return
+    scores['Momentum_12_1'] = (prices.shift(21).iloc[-1] / prices.shift(252).iloc[-1]) - 1.0
+    
+    # 2. Volatility: Inverse of 60-day annualized realized volatility
+    daily_returns = prices.pct_change()
+    vol_60d = daily_returns.rolling(window=60).std().iloc[-1] * np.sqrt(252)
+    scores['Inv_Volatility'] = 1.0 / vol_60d
+    
+    # 3. Trend Filter: Distance above 200-day SMA
+    sma_200 = prices.rolling(window=200).mean().iloc[-1]
+    current_price = prices.iloc[-1]
+    scores['Trend_200d'] = (current_price - sma_200) / sma_200
+    
+    # Z-score normalization across cross-section
+    normalized = pd.DataFrame(index=scores.index)
+    for col in scores.columns:
+        mean_val = scores[col].mean()
+        std_val = scores[col].std()
+        normalized[col] = (scores[col] - mean_val) / (std_val if std_val != 0 else 1)
+        
+    normalized['Composite'] = normalized.mean(axis=1)
+    
+    # Absolute Trend Guardrail
+    above_sma = current_price > sma_200
+    normalized['Is_Qualified'] = above_sma
+    normalized.loc[~above_sma, 'Composite'] = -999.0
+    
+    # Save factor scores to MySQL history table
+    with engine.begin() as conn:
+        for ticker in scores.index:
+            conn.execute(text("""
+                INSERT INTO factor_scores_history 
+                (calc_date, ticker, momentum_12_1, inv_volatility, trend_200d, composite_score, is_qualified)
+                VALUES (:calc_date, :ticker, :m12, :inv_vol, :trend, :comp, :qual)
+                ON DUPLICATE KEY UPDATE 
+                    momentum_12_1 = :m12, inv_volatility = :inv_vol, 
+                    trend_200d = :trend, composite_score = :comp, is_qualified = :qual
+            """), {
+                "calc_date": calc_date,
+                "ticker": ticker,
+                "m12": float(scores.loc[ticker, 'Momentum_12_1']),
+                "inv_vol": float(scores.loc[ticker, 'Inv_Volatility']),
+                "trend": float(scores.loc[ticker, 'Trend_200d']),
+                "comp": float(normalized.loc[ticker, 'Composite']),
+                "qual": bool(normalized.loc[ticker, 'Is_Qualified'])
+            })
+            
+    print(f"Factor scores successfully stored for {calc_date}.")
+    return normalized['Composite']
+def generate_target_allocations(composite_scores: pd.Series, top_n: int = 3):
+    valid_scores = composite_scores[composite_scores > -500]
+    top_sectors = valid_scores.nlargest(top_n)
+    
+    if len(top_sectors) == 0:
+        return {}
+        
+    positive_scores = top_sectors - top_sectors.min() + 0.01
+    weights = positive_scores / positive_scores.sum()
+    
+    # Log target allocations to trade audit log
+    rebalance_timestamp = datetime.now()
+    with engine.begin() as conn:
+        for ticker, weight in weights.items():
+            conn.execute(text("""
+                INSERT INTO trade_audit_log (rebalance_date, ticker, target_weight, execution_status, notes)
+                VALUES (:rebal_date, :ticker, :weight, 'PENDING_PAPER_EXECUTION', 'Calculated via multi-factor model')
+            """), {
+                "rebal_date": rebalance_timestamp,
+                "ticker": ticker,
+                "weight": float(weight)
+            })
+
+
+

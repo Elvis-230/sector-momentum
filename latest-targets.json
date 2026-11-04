@@ -1,0 +1,100 @@
+{
+  "as_of": "2026-11-02",
+  "mode": "DRY_RUN",
+  "weights": {
+    "XLE": 0.6875249577365949,
+    "XLV": 0.2877302581775621,
+    "XLB": 0.024744784085842922,
+    "CASH": 0.0
+  },
+  "factors": [
+    {
+      "ticker": "XLK",
+      "momentum_12_1": 0.3371608490966307,
+      "inv_volatility": 4.11050399691105,
+      "trend_200d": 0.028562901091149007,
+      "composite_score": -0.20120895353633372,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLF",
+      "momentum_12_1": 0.04027344889484774,
+      "inv_volatility": 7.544022027945277,
+      "trend_200d": 0.07738354267524272,
+      "composite_score": 0.40060760225943737,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLV",
+      "momentum_12_1": 0.17087272967314426,
+      "inv_volatility": 5.6782271026980515,
+      "trend_200d": 0.16970689595391053,
+      "composite_score": 0.5206160331268026,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLE",
+      "momentum_12_1": 0.47699436203635415,
+      "inv_volatility": 4.356232212663943,
+      "trend_200d": 0.15441787429200393,
+      "composite_score": 0.6821832944017817,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLI",
+      "momentum_12_1": 0.1112078534709422,
+      "inv_volatility": 7.365818326528449,
+      "trend_200d": -0.01675969737762384,
+      "composite_score": -999.0,
+      "is_qualified": false
+    },
+    {
+      "ticker": "XLP",
+      "momentum_12_1": 0.08156881575025277,
+      "inv_volatility": 6.077703108603567,
+      "trend_200d": 0.08611857803739942,
+      "composite_score": 0.10134471358956738,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLY",
+      "momentum_12_1": -0.05075054225994635,
+      "inv_volatility": 6.254407454694292,
+      "trend_200d": 0.02621689249326975,
+      "composite_score": -0.3650993186527937,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLC",
+      "momentum_12_1": -0.02304005519673291,
+      "inv_volatility": 5.36090630728148,
+      "trend_200d": -0.10699955674080308,
+      "composite_score": -999.0,
+      "is_qualified": false
+    },
+    {
+      "ticker": "XLRE",
+      "momentum_12_1": 0.03351073593257614,
+      "inv_volatility": 7.197470917352259,
+      "trend_200d": 0.019994465647752646,
+      "composite_score": 0.043353352173875724,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLB",
+      "momentum_12_1": 0.15453053656505156,
+      "inv_volatility": 7.099597869990735,
+      "trend_200d": 0.05750256425017852,
+      "composite_score": 0.41433687822313164,
+      "is_qualified": true
+    },
+    {
+      "ticker": "XLU",
+      "momentum_12_1": -0.08680330920665325,
+      "inv_volatility": 6.296810419929124,
+      "trend_200d": -0.003153981375021986,
+      "composite_score": -999.0,
+      "is_qualified": false
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+# Sector Momentum
+
+Initial implementation for Elvis Chen, November 3, 2026.
+
+GCP project: **Sector Momentum** (`elvis-sector-momentum-20261103`)
+Project number: `838557212199`
+Console: https://console.cloud.google.com/welcome?project=elvis-sector-momentum-20261103
+Created under No organization using the existing Billing Account for Education.
+
+## What works
+
+The professor's baseline is preserved in `baseline/`, sourced from:
+https://googleclouduconn.blogspot.com/p/sector-momentum-strategies.html
+
+The working pipeline downloads adjusted daily prices for all eleven sector ETFs,
+calculates 12-minus-1 momentum, inverse 60-session annualized volatility, and
+200-session trend distance, standardizes the three factors across sectors with
+equal weights, and applies the professor's above-SMA qualification rule.
+The top three qualifying sectors use the professor's shifted proportional weights.
+If none qualify, the result explicitly records 100% CASH.
+
+`pipeline.py` saves prices, factors, and dry-run targets to the professor's three
+table names. SQLite is the runnable local default. MySQL connection settings are
+supported; an actual Cloud SQL connection has not yet been configured or tested.
+There is no broker client or order submission code.
+
+## Shared repository
+
+Clone this private repository after accepting GitHub collaborator access:
+
+```sh
+git clone https://github.com/Elvis-230/sector-momentum.git
+cd sector-momentum
+```
+
+GCP project access and GitHub repository access are separate. Project ownership
+also does not share another user's Cloud Shell home directory.
+
+## Run locally
+
+Use Python 3.13. From this directory:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python pipeline.py > latest-targets.json
+```
+
+This creates `sector_momentum.db`. To see the saved allocations and rankings:
+
+```sh
+python dashboard.py
+```
+
+Open http://localhost:8080 locally. In Cloud Shell, choose Web Preview on port 8080.
+The included `latest-targets.json` is a saved November 2 research snapshot; run the
+pipeline first to refresh it. The dashboard does not trigger trading or ingestion.
+
+Input can also be a wide adjusted-price CSV:
+
+```sh
+python pipeline.py --prices-csv prices.csv
+```
+
+CSV format: first column contains dates; remaining columns are the eleven ETF
+symbols listed in `strategy.py`. At least 253 complete recent trading sessions
+are required. The CSV mode treats data as supplied research history; the download
+mode excludes today's unfinished bar and rejects data more than seven days old.
+
+Tests:
+
+```sh
+pip install pytest
+python -m pytest -q
+```
+
+`requirements.txt` pins the direct dependencies tested here.
+`requirements-lock.txt` records the complete validation environment, including test
+and source-extraction utilities. The Dockerfile is a starting container definition;
+a container build has not been verified.
+
+## MySQL
+
+Create the database and tables using `baseline/schema.sql` before the first run
+if you want the professor's exact DECIMAL definitions. Automatic local table
+creation uses floating-point fields for development. Existing SQL tables are
+compatible with the application's column names.
+
+Set `DB_USER`, `DB_PASSWORD`, `DB_HOST`, optionally `DB_PORT` and `DB_NAME`.
+The application constructs an escaped SQLAlchemy URL; passwords are never embedded
+in source. Use an authenticated Cloud SQL connector/proxy for cloud connections.
+The process expects the database itself to exist. `.env.example` is a reference;
+the application reads process environment variables and does not load .env files.
+
+Writes are transactional. A sequential rerun for the same data date replaces its
+prices, factor scores, and DRY_RUN targets. Run one instance at a time; concurrent
+writers require database locking or stronger unique run identifiers before scheduling.
+Existing non-DRY_RUN audit rows are preserved.
+
+## Changes from the baseline
+
+- Explicit `auto_adjust=False` so `Adj Close` is available from yfinance.
+- Exclude the current session to avoid scoring an unfinished daily bar.
+- Reject incomplete, duplicate, nonfinite, nonpositive, and zero-volatility data.
+- Require the full eleven-sector universe and at least 253 sessions.
+- No default database password; credentials are supplied by environment.
+- Factor and target writes are repeatable and transactional.
+- Explicit CASH record when no sectors pass the trend filter.
+- Log DRY_RUN instead of implying a broker order is pending.
+
+The professor's page contains both a classic equal-weight rotation description and
+a different multifactor proportional-weight code example. This implementation follows
+the code example. It filters first, then selects leaders; with fewer than three
+qualifiers it invests fully among those remaining. The classic description instead
+suggests retaining failed slices in cash. Confirm which policy the class wants
+before treating either version as the final strategy.
+
+The blueprint discusses valuation, macro factors, and predictions, but its actual
+code implements momentum, volatility, and trend only. This version does the same;
+it does not contain a trained forecasting model.
+
+## Validation completed
+
+- 10 automated tests passed, including score and allocation agreement with the
+  preserved professor function, skipped-month momentum, all-cash fallback, invalid
+  data rejection, and repeatable database logging.
+- Live Yahoo download and local SQLite write succeeded on November 3, 2026.
+- Latest completed session: November 2, 2026.
+- 6,039 prices, 11 factor score rows, 4 target audit rows.
+- Saved `validation/latest-targets.json` contains the dry-run result.
+- yfinance emitted pandas deprecation warnings; the run completed successfully.
+- No performance/backtest claims have been made.
+
+## Next implementation milestones
+
+1. Resolve the allocation/cash-policy difference above with the professor.
+2. Add a monthly backtest with next-session execution, transaction costs, cash
+   treatment, and SPY comparison; evaluate drawdown, turnover, and Sharpe.
+3. Provision Cloud SQL MySQL, configure authenticated connection and secrets, then
+   run an integration test against the professor's exact schema.
+4. Build a container and deploy a Cloud Run Job. Cloud Run jobs execute a task and
+   exit: https://docs.cloud.google.com/run/docs/create-jobs
+5. Add exchange-calendar-aware monthly rebalance scheduling and daily ingestion.
+6. Implement paper broker reconciliation, including sells, open orders, partial fills,
+   duplicate-order prevention, and an explicit paper-only endpoint.
+
+Current cloud state: the GCP project exists. A temporary dashboard preview was
+verified in Elvis’s Cloud Shell; it is available only while that session is running. No Cloud SQL instance, Cloud Run job,
+Scheduler trigger, broker connection, or public application was deployed.
+
+Technical reference for adjusted-price download behavior:
+https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html
