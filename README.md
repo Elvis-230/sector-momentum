@@ -26,6 +26,8 @@ There is no broker client or order submission code.
 
 ## Web dashboard
 
+Public dashboard: https://sector-momentum-838557212199.us-east4.run.app
+
 The `web/` directory contains the read-only dashboard and its Cloud Run deployment
 script. See `web/README.md` for local preview and deployment instructions. The page
 shows saved research results; it does not run the market-data pipeline.
@@ -151,9 +153,9 @@ it does not contain a trained forecasting model.
 6. Implement paper broker reconciliation, including sells, open orders, partial fills,
    duplicate-order prevention, and an explicit paper-only endpoint.
 
-Current cloud state: the GCP project exists. A temporary dashboard preview was
-verified in Elvis’s Cloud Shell; it is available only while that session is running. No Cloud SQL instance, Cloud Run job,
-Scheduler trigger, broker connection, or public application was deployed.
+Current cloud state: the GCP project exists and a public read-only dashboard is
+deployed as the `sector-momentum` Cloud Run service in `us-east4`. No Cloud SQL
+instance, Cloud Run pipeline job, Scheduler trigger, or broker connection is configured.
 
 Technical reference for adjusted-price download behavior:
 https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html
