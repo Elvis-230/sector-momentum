@@ -33,6 +33,25 @@ the full historical SQL price database. Cloud SQL integration remains future wor
 
 ## GCP deployment
 
+### Deploying changes from GitHub
+
+Cloud Build uses `cloudbuild.deploy.yaml` for the `sector-main-deploy` trigger.
+Only pushes to `main` deploy. The build runs the test suite, builds an image tagged
+with the full commit SHA, then updates the existing refresh job and dashboard.
+It preserves their runtime accounts, schedule, environment variables, and access
+settings. A failed test prevents deployment. The two resource updates are
+sequential, not atomic; if a deployment fails, inspect Cloud Build logs before
+retrying. Development branches do not deploy until merged into `main`.
+
+The build account has Cloud Run Developer on these two resources and Service
+Account User on their two runtime identities. It is not a project Owner. Existing
+Cloud Run Builder permissions support building images and writing build logs.
+Never commit credentials: Cloud Build uses its assigned service account.
+
+The daily market refresh schedule remains separate from code deployment.
+
+### Initial setup
+
 Run `bash deploy_daily.sh` from the repository root after reviewing its access
 changes. It builds `Dockerfile.dashboard` using the existing build service account,
 creates a private Cloud Storage results bucket, creates dedicated updater and
