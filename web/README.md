@@ -13,6 +13,22 @@ PYTHONPATH=. python web/server.py
 
 Open http://localhost:8080. Local mode uses the bundled `latest-targets.json`.
 
+To include the historical comparison, generate the saved research run and start
+the dashboard with its JSON file. From the repository root, with the historical
+inputs in the sibling `backtest-2026-11-10` folder:
+
+```sh
+python sector_tilt.py --backtest \
+  --prices-csv ../backtest-2026-11-10/adjusted-prices.csv \
+  --benchmark-csv ../backtest-2026-11-10/benchmark-weights.csv \
+  > ../backtest-2026-11-10/dashboard-results.json
+HOST=127.0.0.1 PORT=8765 PYTHONPATH=. \
+  BACKTEST_RESULTS_FILE=../backtest-2026-11-10/dashboard-results.json python web/server.py
+```
+
+Open http://127.0.0.1:8765. The chart displays daily simulated values scaled to
+a $10,000 initial investment and uses the same data as the summary table.
+
 ## Daily refresh design
 
 `refresh.py` selects the latest NYSE session whose official closing time is at least

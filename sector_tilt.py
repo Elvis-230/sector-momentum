@@ -91,6 +91,7 @@ def quarterly_backtest(prices, benchmark_history, tilt=0.05, cost_bps=10):
     drawdown = peak - 1
     daily_growth = prices.pct_change().add(1).assign(CASH=1.0)
     rebalances = []
+    equity_curve = []
     for day, growth in daily_growth.loc[min(targets):].iterrows():
         holdings *= growth
         if day in targets:
@@ -111,6 +112,7 @@ def quarterly_backtest(prices, benchmark_history, tilt=0.05, cost_bps=10):
                 "sectors": sector_targets.reset_index().to_dict(orient="records"),
             })
         equity = holdings.sum(axis=1)
+        equity_curve.append({"date": str(day.date()), **equity.to_dict()})
         peak = peak.combine(equity, max)
         drawdown = drawdown.combine(equity / peak - 1, min)
 
@@ -120,7 +122,8 @@ def quarterly_backtest(prices, benchmark_history, tilt=0.05, cost_bps=10):
         "cumulative_traded_fraction": turnover,
     })
     return {"end_date": str(prices.index[-1].date()), "cost_bps": cost_bps,
-            "metrics": metrics.to_dict(orient="index"), "rebalances": rebalances}
+            "metrics": metrics.to_dict(orient="index"), "rebalances": rebalances,
+            "equity_curve": equity_curve}
 
 
 def main():
