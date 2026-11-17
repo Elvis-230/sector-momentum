@@ -48,3 +48,63 @@ def test_upload_failure_preserves_previous():
  b.blob('latest.json').upload_from_string=fail
  with pytest.raises(RuntimeError): publish(b,{'as_of':'2026-11-04'})
  assert b.blob('latest.json').data=={'as_of':'2026-11-03'}
+
+
+def test_comparison_failure_does_not_publish(monkeypatch):
+ import refresh
+ import pandas as pd
+ from strategy import SECTORS
+ b=Bucket()
+ b.blob('latest.json').data={'as_of':'2026-11-03'}
+ class Client:
+  def bucket(self,name): return b
+ monkeypatch.setenv('RESULTS_BUCKET','test')
+ monkeypatch.setattr(refresh.storage,'Client',Client)
+ monkeypatch.setattr(refresh,'latest_completed_session',lambda: date(2026,11,4))
+ monkeypatch.setattr(refresh,'fetch_prices',lambda **kwargs: pd.DataFrame(columns=[*SECTORS,'SPY']))
+ def fail(*args,**kwargs): raise ValueError('incomplete comparison history')
+ monkeypatch.setattr(refresh,'benchmark_comparison',fail)
+ with pytest.raises(ValueError,match='incomplete comparison'):
+  refresh.main()
+ assert b.blob('latest.json').data == {'as_of':'2026-11-03'}
+
+
+def test_refresh_preserves_targets_and_attaches_comparison(monkeypatch):
+ import refresh
+ import pandas as pd
+ from strategy import SECTORS
+ b=Bucket()
+ class Client:
+  def bucket(self,name): return b
+ monkeypatch.setenv('RESULTS_BUCKET','test')
+ monkeypatch.setattr(refresh.storage,'Client',Client)
+ monkeypatch.setattr(refresh,'latest_completed_session',lambda: date(2026,11,4))
+ history=pd.DataFrame([[100.] * 12],columns=[*SECTORS,'SPY'])
+ def fetch(**kwargs):
+  assert kwargs == {'through_date':date(2026,11,4),'include_spy':True}
+  return history
+ monkeypatch.setattr(refresh,'fetch_prices',fetch)
+ comparison={'metrics':{'Portfolio':{'total_return':.1}}}
+ monkeypatch.setattr(refresh,'benchmark_comparison',lambda *args: comparison)
+ def run(prices,engine):
+  assert list(prices.columns) == SECTORS
+  return {'as_of':'2026-11-04','mode':'DRY_RUN','weights':{'CASH':1.},'factors':[{'ticker':s} for s in SECTORS]}
+ monkeypatch.setattr(refresh,'run',run)
+ refresh.main()
+ data=b.blob('latest.json').data
+ assert len(data['factors'])==11
+ assert data['weights']=={'CASH':1.}
+ assert data['benchmark_comparison']==comparison
+
+
+def test_same_session_schema_upgrade_once_without_rollback():
+ b=Bucket()
+ old={'as_of':'2026-11-04','mode':'DRY_RUN'}
+ assert publish(b,old)
+ upgraded={**old,'schema_version':2,'benchmark_comparison':{'metrics':{}}}
+ assert publish(b,upgraded)
+ assert not publish(b,upgraded)
+ assert not publish(b,old)
+ assert not publish(b,{'as_of':'2026-11-03','schema_version':3})
+ assert b.blob('latest.json').data==upgraded
+ assert b.blob('history/2026-11-04.json').data==old

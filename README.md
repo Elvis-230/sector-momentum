@@ -164,6 +164,59 @@ price database. Cloud SQL integration is still pending.
 
 ## Next implementation milestones
 
+### Quarterly sector tilt prototype
+
+The research command in `sector_tilt.py` ranks the 11 sector ETFs by six-month
+total return relative to SPY and starts from dated S&P 500 sector weights.
+The default tilt requests a 5 percentage point cut for each of the bottom
+three sectors. Cuts stop at zero and the three leaders split the proceeds
+equally. The five middle sectors retain their benchmark weights. Ties break
+by ticker. All weights and returns in the output are fractions.
+
+Supply two date-sorted CSV files:
+
+- Prices: a `date` column in YYYY-MM-DD format, plus `SPY` and all 11 sector
+  tickers with dividend- and split-adjusted closing prices. Backtests require
+  every NYSE session in the input range and at least 253 sessions of warm-up.
+- Benchmark: a `date` column for when each historical snapshot became available
+  for the signal, plus the same 11 sector ticker columns with fractional weights
+  summing to 1. Use verified historical weights. The model uses the latest
+  available snapshot at each decision, so check that the snapshots are recent
+  enough for the intended test.
+
+```sh
+python sector_tilt.py --prices-csv prices.csv --benchmark-csv benchmark.csv
+python sector_tilt.py --prices-csv prices.csv --benchmark-csv benchmark.csv --backtest
+```
+
+The preview uses the final supplied session. The backtest signals at the
+quarter's final trading close and executes at the next session's close. It
+compares the tilt, the existing top-three allocation on the same quarterly
+schedule, and buy-and-hold SPY. It reports total return, maximum drawdown and
+cumulative traded value as a fraction of portfolio equity, including initial
+purchases. Trading costs default to 10 basis points per dollar traded, based on
+pre-cost weights. Cash earns zero in the simulation. The 200-day trend filter
+is part of the original allocation comparison. The benchmark tilt tests
+relative strength on its own.
+
+To add a rate-adjusted strategy to the same comparison, pass
+`--rates-csv treasury-spread.csv` with `--backtest`. The CSV uses ascending
+`date` and `T10Y2Y` columns with nonmissing FRED observations in percentage
+points. At each quarter-end, the simulation uses the latest observation dated
+strictly before the signal, up to seven calendar days old. When the spread is
+negative, it halves the difference between each sector's target and its
+benchmark weight. Each rebalance records the spread date, value, and multiplier.
+
+For the one-ETF portfolio, use `--backtest --one-etf --rates-csv treasury-spread.csv`
+with the same adjusted price input. This mode ranks all 11 sectors and holds
+the quarterly winner. It compares 100% exposure, the interest-rate version,
+and buy-and-hold SPY. If the Treasury spread is negative, the rate version holds
+50% in the winner and 50% in cash. Cash earns zero in the simulation. The sector
+weights CSV is only needed for the benchmark tilt. The one-ETF report records
+the selected ticker and ETF exposure at each rebalance.
+
+### Remaining milestones
+
 1. Resolve the allocation/cash-policy difference above before changing the baseline.
 2. Add a monthly backtest with next-session execution, transaction costs, cash
    treatment, and SPY comparison; evaluate drawdown, turnover, and Sharpe.
@@ -177,3 +230,51 @@ are configured in `us-east4`. No broker connection is configured.
 
 Technical reference for adjusted-price download behavior:
 https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html
+
+## Monthly performance comparison
+
+The refresh now includes `benchmark_comparison` alongside the real targets and
+all eleven factor rows. `performance.py` adapts the metric concepts from
+Brandon8886's `comparing-refresh.py` work. Commit `f764c17`, including
+`compare_backtests.py` and `refresh3.py`, was subsequently reviewed through
+the signed-in laptop browser. It replaces the SPY portfolio placeholder
+with a monthly simulation of `strategy.py`, after 253 warm-up sessions.
+Month-end signals fill at the next session's close. Holdings drift with adjusted
+prices between rebalances. SPY buys once on the same starting execution date.
+Both simulations pay 10 bps per dollar traded, using pre-cost weight changes;
+cash earns zero. The assumed annual risk-free rate for Sharpe is 3%.
+
+The dashboard shows return, CAGR, volatility, Sharpe, drawdown and cumulative
+traded value divided by equity. Turnover counts security buys plus sells,
+including initial purchases, excludes cash as a traded asset, and is not
+annualized (a full sector switch counts as 200%). Undefined Sharpe is null/N/A.
+The common starting equity observation precedes the first fill so returns and
+drawdowns include initial costs. The rolling 800-calendar-day download includes
+warm-up; the measured period is shorter and is shown explicitly.
+
+Historical data must include every NYSE session, with positive finite adjusted
+prices and identical SPY/sector dates. Failed comparisons preserve the prior
+published snapshot. A schema-version upgrade refreshes the current session once after deployment;
+subsequent duplicate-session runs still skip publication. The original archived
+session snapshot is retained.
+The separate quarterly prototype and its saved preview remain independent.
+
+Run `python -m pytest -q` before deployment. The integration was validated in GCP Cloud Shell, including saved quarterly
+comparison output and regression tests.
+
+### Compare saved quarterly or one-ETF results
+
+`compare_backtests.py` integrates the latest partner comparison command using
+actual `sector_tilt.py --backtest` JSON (including `--one-etf` output):
+
+```sh
+python compare_backtests.py --backtest-json backtest.json --output strategy_vs_spy_comparison.csv
+```
+
+It compares every recorded strategy with SPY over identical dates, includes
+initial trading costs, and uses each strategy's calculated cumulative traded
+fraction. CSV values are numeric fractions; Sharpe is a ratio. Missing files,
+curves, or turnover cause an error; there is no copied-SPY or invented-15%
+fallback. The legacy CSV input is replaced with the project's actual JSON
+schema. `refresh2.py` and `refresh3.py` are compatibility commands for the
+validated monthly refresh, not standalone uploaders of quarterly results.
