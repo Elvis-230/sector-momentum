@@ -2,7 +2,8 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY strategy.py pipeline.py market_schedule.py refresh.py performance.py ./
+COPY strategy.py pipeline.py market_schedule.py refresh.py performance.py sector_tilt.py portfolio.py rates.py compare_backtests.py ./
+COPY data/ ./data/
 COPY web/ ./web/
 COPY latest-targets.json ./web/latest-targets.json
 ENV PYTHONPATH=/app

@@ -21,11 +21,16 @@ def test_relative_tilts_keep_all_sectors_and_ignore_future_weights():
 
     targets = tilt_targets(prices, snapshots)
 
-    raw = benchmark.copy()
-    raw.loc[SECTORS[:3]] *= 0.9
-    raw.loc[SECTORS[-3:]] *= 1.1
-    expected = raw / raw.sum()
+    transfer = .1 * min(benchmark.loc[SECTORS[:3]].sum(), benchmark.loc[SECTORS[-3:]].sum())
+    expected = benchmark.copy()
+    expected.loc[SECTORS[:3]] -= transfer * benchmark.loc[SECTORS[:3]] / benchmark.loc[SECTORS[:3]].sum()
+    expected.loc[SECTORS[-3:]] += transfer * benchmark.loc[SECTORS[-3:]] / benchmark.loc[SECTORS[-3:]].sum()
     np.testing.assert_allclose(targets.loc[SECTORS, "target_weight"], expected)
+    assert targets.effective_relative_adjustment.abs().max() <= .1 + 1e-12
+    for cap in (.05,.10):
+        bounded=tilt_targets(prices,snapshots,cap)
+        assert bounded.effective_relative_adjustment.abs().max() <= cap+1e-12
+        assert bounded.loc[SECTORS[3:-3],'active_weight'].abs().max() < 1e-12
     assert (targets["target_weight"] > 0).all()
     assert len(targets) == 11
     unchanged = tilt_targets(prices, snapshots, tilt=0)
@@ -69,7 +74,7 @@ def test_quarter_end_signal_executes_after_close_on_next_session():
     with_rates = quarterly_backtest(prices, benchmarks, treasury_spread=spreads)
     signal = with_rates["rebalances"][0]["treasury_spread"]
     assert signal == {"observation_date": "2023-12-28", "spread_pp": -0.25,
-                      "tilt_multiplier": 0.5}
+                      "tilt_multiplier": 0.5, "relative_tilt_cap": .05}
     targets = pd.DataFrame(first["sectors"]).set_index("ticker")
     scaled = targets["benchmark_weight"] + 0.5 * targets["active_weight"]
     returns = prices.loc["2024-01-04", SECTORS] / prices.loc["2024-01-02", SECTORS]

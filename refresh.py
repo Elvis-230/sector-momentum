@@ -5,14 +5,13 @@ import os
 from datetime import datetime, timezone
 from google.cloud import storage
 from google.api_core.exceptions import NotFound, PreconditionFailed
-from sqlalchemy import create_engine
 from market_schedule import latest_completed_session
-from pipeline import fetch_prices, run
-from strategy import SECTORS
-from performance import benchmark_comparison
+from pipeline import fetch_prices
+from rates import fetch_treasury_spread
+from portfolio import build_portfolio, load_benchmarks
 
 log = logging.getLogger(__name__)
-RESULT_SCHEMA_VERSION = 2
+RESULT_SCHEMA_VERSION = 3
 
 
 def read_current(blob):
@@ -63,14 +62,10 @@ def main():
         return
     # If the provider has not published the completed bar, fail and preserve prior results.
     history = fetch_prices(through_date=expected, include_spy=True)
-    prices = history.loc[:, SECTORS]
-    comparison = benchmark_comparison(prices, history['SPY'])
-    engine = create_engine('sqlite:///:memory:')
-    result = run(prices, engine)
+    result = build_portfolio(history, load_benchmarks(), treasury_spread=fetch_treasury_spread(), available_on=datetime.now(timezone.utc).date())
     result['schema_version'] = RESULT_SCHEMA_VERSION
-    result['benchmark_comparison'] = comparison
     result['updated_at'] = datetime.now(timezone.utc).isoformat()
-    result['price_records'] = int(prices.notna().sum().sum())
+    result['price_records'] = int(history.notna().sum().sum())
     result['schedule'] = '5:30 PM America/New_York on weekdays; NYSE holidays skipped'
     changed = publish(bucket, result)
     log.info('Refresh complete: session=%s published=%s', result['as_of'], changed)

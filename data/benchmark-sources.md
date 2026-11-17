@@ -1,0 +1,11 @@
+# Benchmark provenance
+
+The CSV index is the date a snapshot may first be used. All rows are normalized to sum to one.
+
+2019–2025 availability rows use the prior year-end S&P 500 weights from the Crandall Pierce compilation, sourced to Standard & Poor’s: https://www.crandallpierce.com/downloads/equities/330B.pdf . The 2026 January and April rows use State Street SPY factsheets for December 2025 and March 2026 as index proxies. Those historical rows were copied from the project’s backtest-2026-11-10 dataset. Their availability assumes a 30-day publication lag; actual historical release dates were not verified. Sparse snapshots approximate historical benchmark weights and can be many months old.
+
+The 2026-11-17 availability row is the S&P 500 **Index Sector Breakdown as of November 16, 2026**, observed on November 17, 2026 at https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy . It is not used for any earlier historical signal. Current target previews may use it from November 17 onward, with the most recent completed price session. It is a dated snapshot, not a live sector-weight feed. Update the CSV with new sourced snapshots as they become available.
+
+The current preview allocates a fresh $100,000 budget before costs, not executed holdings. Quarterly simulations drift between trades. Rank six-month relative returns. The top three receive increases and bottom three reductions; transfer the lesser of the two sides’ benchmark totals times the selected relative cap, proportionally within each side. The middle five keep benchmark weights. This guarantees eleven positive weights, 100% total, and no relative adjustment beyond the cap. Some adjustments are below the cap.
+
+FRED T10Y2Y (10-year Treasury yield minus 2-year yield) selects the cap: negative spread means 5%; zero or positive means 10%. Source: https://fred.stlouisfed.org/series/T10Y2Y ; CSV https://fred.stlouisfed.org/graph/fredgraph.csv?id=T10Y2Y . Only observations strictly before the price signal date are allowed, at most seven calendar days old. Missing/stale data aborts publication. Historical FRED downloads are current-vintage observations, not a point-in-time vintage archive; revisions remain a research limitation. The fixed-10% and rate-adjusted portfolios are both compared with SPY.
