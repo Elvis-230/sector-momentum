@@ -39,15 +39,16 @@ def database_engine():
     return create_engine(url, pool_pre_ping=True)
 
 
-def fetch_prices(through_date=None):
+def fetch_prices(through_date=None, *, include_spy=False):
     import yfinance as yf
     # Exclude today's potentially incomplete bar, even when run during market hours.
     end = (through_date + timedelta(days=1)) if through_date else datetime.now(ZoneInfo('America/New_York')).date()
-    frame = yf.download(SECTORS, start=end-timedelta(days=800), end=end,
+    tickers = [*SECTORS, 'SPY'] if include_spy else SECTORS
+    frame = yf.download(tickers, start=end-timedelta(days=800), end=end,
                         auto_adjust=False, progress=False)
     if frame is None or frame.empty:
         raise ValueError('Market data download returned no prices')
-    prices = frame['Adj Close'].reindex(columns=SECTORS)
+    prices = frame['Adj Close'].reindex(columns=tickers)
     prices.index = pd.DatetimeIndex(prices.index).tz_localize(None)
     if through_date is not None and prices.index[-1].date() != through_date:
         raise ValueError(f'Market data is not ready for {through_date}')

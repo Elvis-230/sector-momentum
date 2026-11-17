@@ -1,121 +1,74 @@
+"""Compare saved quarterly simulations with SPY, without synthetic fallbacks.
+
+Integrates Brandon8886's comparison/turnover work from commit f764c17.
+"""
+import argparse
+import csv
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-import yfinance as yf
-import os
+import pandas_market_calendars as mcal
+from performance import compute_spy_comparison
 
-def compute_spy_comparison(portfolio_history_df, spy_history_df, risk_free_rate=0.03, portfolio_turnover=0.0):
-    """
-    Computes financial metrics: Total Return, CAGR, Volatility, Sharpe Ratio,
-    Max Drawdown, and Turnover for both the Portfolio and SPY.
-    """
-    results = {}
-    for name, df in [('Portfolio', portfolio_history_df), ('SPY', spy_history_df)]:
-        df = df.sort_values('date').copy()
-        df['date'] = pd.to_datetime(df['date'])
-        
-        start_val = float(df['price'].iloc[0])
-        end_val = float(df['price'].iloc[-1])
-        
-        # 1. Total Return & CAGR (Annualized Return)
-        total_return = (end_val - start_val) / start_val
-        years = (df['date'].max() - df['date'].min()).days / 365.25
-        cagr = (1.0 + total_return) ** (1.0 / years) - 1.0 if years > 0 else 0.0
-        
-        # 2. Daily Returns & Volatility
-        df['daily_return'] = df['price'].pct_change()
-        volatility = df['daily_return'].std() * np.sqrt(252)
-        
-        # 3. Sharpe Ratio
-        annualized_return = df['daily_return'].mean() * 252
-        sharpe = (annualized_return - risk_free_rate) / volatility if volatility > 0 else 0.0
-        
-        # 4. Maximum Drawdown
-        df['cum_max'] = df['price'].cummax()
-        df['drawdown'] = (df['price'] - df['cum_max']) / df['cum_max']
-        max_drawdown = df['drawdown'].min()
-        
-        # 5. Turnover (Strategy uses calculated turnover, SPY is 0.0)
-        turnover = portfolio_turnover if name == 'Portfolio' else 0.0
-        
-        results[name] = {
-            "total_return": total_return,
-            "cagr": cagr,
-            "volatility": volatility,
-            "sharpe_ratio": round(sharpe, 2),
-            "max_drawdown": max_drawdown,
-            "turnover": turnover
-        }
-    return results
+
+def compare_saved_backtest(result, risk_free_rate=0.03):
+    """Read sector_tilt.py output; turnover is its cumulative gross traded fraction."""
+    history = pd.DataFrame(result['equity_curve'])
+    history['date'] = pd.to_datetime(history['date'], errors='raise')
+    if history.empty or history['date'].duplicated().any() or not history['date'].is_monotonic_increasing:
+        raise ValueError('Equity curve must have unique ascending dates')
+    first_trade = result['rebalances'][0]
+    first_fill = pd.Timestamp(first_trade['execution_date'])
+    start = pd.Timestamp(first_trade['signal_date'])
+    if history.date.iloc[0] != first_fill or start >= first_fill:
+        raise ValueError('Curve must start at the first execution; signal must precede execution')
+    # quarterly_backtest records post-cost equity beginning at the first fill.
+    # Restore its initial 1.0 observation to include the initial trading cost.
+    columns = list(history.columns.drop('date'))
+    if 'SPY' not in columns or len(columns) < 2:
+        raise ValueError('Need SPY and at least one strategy')
+    history = pd.concat([pd.DataFrame([{'date': start, **dict.fromkeys(columns, 1.0)}]), history], ignore_index=True)
+    expected = mcal.get_calendar('NYSE').schedule(start, history.date.iloc[-1]).index
+    if not pd.DatetimeIndex(history.date).equals(expected):
+        raise ValueError('Equity curves must cover every NYSE session from signal through end date')
+    spy = history[['date', 'SPY']].rename(columns={'SPY': 'price'})
+    comparisons = {}
+    for name in columns:
+        frame = history[['date', name]].rename(columns={name: 'price'})
+        metrics = compute_spy_comparison(frame, spy, risk_free_rate)['Portfolio']
+        turnover = float(result['metrics'][name]['cumulative_traded_fraction'])
+        if not np.isfinite(turnover) or turnover < 0:
+            raise ValueError('Cumulative traded fraction must be finite and nonnegative')
+        metrics['cumulative_traded_fraction'] = turnover
+        comparisons[name] = metrics
+    return {'start_date': str(start.date()), 'end_date': str(history.date.iloc[-1].date()),
+            'risk_free_rate': risk_free_rate,
+            'turnover_definition': 'Cumulative security buys plus sells / pre-cost equity; includes initial purchases; not annualized',
+            'metrics': comparisons}
+
 
 def main():
-    # --- CONFIGURATION (Adjust path to your saved backtest results) ---
-    SAVED_BACKTEST_FILE = "one_etf_backtest_results.csv"  # File containing your actual portfolio values & turnover
-    OUTPUT_FILE = "strategy_vs_spy_comparison.csv"       # File to save local results comparison
-    
-    print("Fetching historical benchmark data for SPY...")
-    # Fetch 1 year of daily close prices for SPY to match your backtest window
-    spy_data = yf.download("SPY", period="1y")["Close"].reset_index()
-    spy_data.columns = ['date', 'price']
-    spy_data['date'] = pd.to_datetime(spy_data['date'])
-    
-    # Load your saved backtest results
-    print(f"Loading actual portfolio values and turnover from {SAVED_BACKTEST_FILE}...")
-    if os.path.exists(SAVED_BACKTEST_FILE):
-        backtest_df = pd.read_csv(SAVED_BACKTEST_FILE)
-        backtest_df['date'] = pd.to_datetime(backtest_df['date'])
-        
-        # Map columns to 'date' and 'price' for compute_spy_comparison
-        portfolio_df = backtest_df[['date', 'portfolio_value']].rename(columns={'portfolio_value': 'price'}).copy()
-        
-        # Extract pre-calculated turnover
-        if 'turnover' in backtest_df.columns:
-            actual_turnover = float(backtest_df['turnover'].iloc[-1])
-        else:
-            print("Warning: 'turnover' column not found in backtest file. Defaulting to 0.0.")
-            actual_turnover = 0.0
-    else:
-        print(f"Warning: {SAVED_BACKTEST_FILE} not found. Running with simulated fallback.")
-        portfolio_df = spy_data.copy()
-        actual_turnover = 0.15  # Fallback 15% simulated turnover
-    
-    # Calculate comparisons
-    metrics = compute_spy_comparison(
-        portfolio_history_df=portfolio_df, 
-        spy_history_df=spy_data, 
-        portfolio_turnover=actual_turnover
-    )
-    
-    # Build clean output comparison DataFrame
-    comparison_df = pd.DataFrame({
-        'Metric': ['Total Return', 'Annualized Return (CAGR)', 'Volatility', 'Sharpe Ratio', 'Max Drawdown', 'Turnover'],
-        'Quarterly Strategy': [
-            f"{metrics['Portfolio']['total_return']:.2%}",
-            f"{metrics['Portfolio']['cagr']:.2%}",
-            f"{metrics['Portfolio']['volatility']:.2%}",
-            f"{metrics['Portfolio']['sharpe_ratio']:.2f}",
-            f"{metrics['Portfolio']['max_drawdown']:.2%}",
-            f"{metrics['Portfolio']['turnover']:.2%}"
-        ],
-        'SPY (Benchmark)': [
-            f"{metrics['SPY']['total_return']:.2%}",
-            f"{metrics['SPY']['cagr']:.2%}",
-            f"{metrics['SPY']['volatility']:.2%}",
-            f"{metrics['SPY']['sharpe_ratio']:.2f}",
-            f"{metrics['SPY']['max_drawdown']:.2%}",
-            "0.00% (Passive)"
-        ]
-    })
-    
-    # Print formatted output to console
-    print("\n" + "="*55)
-    print("             STRATEGY VS SPY COMPARISON")
-    print("="*55)
-    print(comparison_df.to_string(index=False))
-    print("="*55)
-    
-    # Save comparison as a local file
-    comparison_df.to_csv(OUTPUT_FILE, index=False)
-    print(f"\nComparison successfully saved locally to: {OUTPUT_FILE}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--backtest-json', required=True, help='JSON produced by sector_tilt.py --backtest')
+    parser.add_argument('--output', default='strategy_vs_spy_comparison.csv')
+    parser.add_argument('--risk-free-rate', type=float, default=.03)
+    args = parser.parse_args()
+    try:
+        result = compare_saved_backtest(json.loads(Path(args.backtest_json).read_text()), args.risk_free_rate)
+        fields = ['strategy', 'start_date', 'end_date', 'total_return', 'cagr', 'volatility',
+                  'sharpe_ratio', 'max_drawdown', 'cumulative_traded_fraction']
+        with Path(args.output).open('w', newline='') as file:
+            writer = csv.DictWriter(file, fieldnames=fields)
+            writer.writeheader()
+            for name, metrics in result['metrics'].items():
+                writer.writerow({'strategy': name, 'start_date': result['start_date'],
+                                 'end_date': result['end_date'], **metrics})
+    except (OSError, KeyError, IndexError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(result, indent=2, allow_nan=False))
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()
