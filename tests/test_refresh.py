@@ -63,7 +63,9 @@ def test_comparison_failure_does_not_publish(monkeypatch):
  monkeypatch.setattr(refresh,'latest_completed_session',lambda: date(2026,11,4))
  monkeypatch.setattr(refresh,'fetch_prices',lambda **kwargs: pd.DataFrame(columns=[*SECTORS,'SPY']))
  def fail(*args,**kwargs): raise ValueError('incomplete comparison history')
- monkeypatch.setattr(refresh,'benchmark_comparison',fail)
+ monkeypatch.setattr(refresh,'load_benchmarks',lambda: None)
+ monkeypatch.setattr(refresh,'fetch_treasury_spread',lambda: None)
+ monkeypatch.setattr(refresh,'build_portfolio',fail)
  with pytest.raises(ValueError,match='incomplete comparison'):
   refresh.main()
  assert b.blob('latest.json').data == {'as_of':'2026-11-03'}
@@ -84,16 +86,20 @@ def test_refresh_preserves_targets_and_attaches_comparison(monkeypatch):
   assert kwargs == {'through_date':date(2026,11,4),'include_spy':True}
   return history
  monkeypatch.setattr(refresh,'fetch_prices',fetch)
- comparison={'metrics':{'Portfolio':{'total_return':.1}}}
- monkeypatch.setattr(refresh,'benchmark_comparison',lambda *args: comparison)
- def run(prices,engine):
-  assert list(prices.columns) == SECTORS
-  return {'as_of':'2026-11-04','mode':'DRY_RUN','weights':{'CASH':1.},'factors':[{'ticker':s} for s in SECTORS]}
- monkeypatch.setattr(refresh,'run',run)
+ comparison={'metrics':{'quarterly_tilt':{'total_return':.1}}}
+ monkeypatch.setattr(refresh,'load_benchmarks',lambda: None)
+ monkeypatch.setattr(refresh,'fetch_treasury_spread',lambda: None)
+ def build(history,benchmarks,**kwargs):
+  return {'as_of':'2026-11-04','mode':'DRY_RUN','initial_investment':100000,
+          'weights':{s:1/11 for s in SECTORS},'factors':[{'ticker':s} for s in SECTORS],
+          'benchmark_comparison':comparison}
+ monkeypatch.setattr(refresh,'build_portfolio',build)
  refresh.main()
  data=b.blob('latest.json').data
  assert len(data['factors'])==11
- assert data['weights']=={'CASH':1.}
+ assert len(data['weights'])==11
+ assert data['initial_investment']==100000
+ assert data['schema_version']==3
  assert data['benchmark_comparison']==comparison
 
 

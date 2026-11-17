@@ -1,0 +1,189 @@
+{
+  "as_of": "2026-11-16",
+  "mode": "DRY_RUN",
+  "initial_investment": 100000,
+  "relative_tilt": 0.1,
+  "rate_signal": {
+    "observation_date": "2026-11-13",
+    "spread_pp": 0.27,
+    "tilt_multiplier": 1.0,
+    "relative_tilt_cap": 0.1
+  },
+  "allocation_method": "relative_tilt_balanced",
+  "benchmark_available_date": "2026-11-17",
+  "benchmark_note": "Latest bundled index snapshot: November 16, 2026, first observed November 17. Earlier historical snapshots use an assumed 30-day availability lag and include SPY proxies. Weights are dated snapshots, not a live index feed.",
+  "weights": {
+    "XLV": 0.1169183081691831,
+    "XLF": 0.14067593240675932,
+    "XLP": 0.058184181581841826,
+    "XLE": 0.036196380361963806,
+    "XLRE": 0.0187981201879812,
+    "XLB": 0.017498250174982504,
+    "XLU": 0.021597840215978405,
+    "XLY": 0.09509049095090491,
+    "XLI": 0.07768676740573366,
+    "XLK": 0.33361835637742066,
+    "XLC": 0.08373537216725063
+  },
+  "factors": [
+    {
+      "ticker": "XLV",
+      "return_6m": 0.3055190817420572,
+      "excess_return_vs_spy": 0.2993926971330756,
+      "benchmark_weight": 0.10628937106289373,
+      "requested_relative_adjustment": 0.1,
+      "target_weight": 0.1169183081691831,
+      "effective_relative_adjustment": 0.10000000000000009,
+      "active_weight": 0.010628937106289371,
+      "target_dollars": 11691.83
+    },
+    {
+      "ticker": "XLF",
+      "return_6m": 0.14658381422975264,
+      "excess_return_vs_spy": 0.140457429620771,
+      "benchmark_weight": 0.12788721127887212,
+      "requested_relative_adjustment": 0.1,
+      "target_weight": 0.14067593240675932,
+      "effective_relative_adjustment": 0.09999999999999987,
+      "active_weight": 0.012788721127887204,
+      "target_dollars": 14067.59
+    },
+    {
+      "ticker": "XLP",
+      "return_6m": 0.1088817123234731,
+      "excess_return_vs_spy": 0.10275532771449147,
+      "benchmark_weight": 0.05289471052894711,
+      "requested_relative_adjustment": 0.1,
+      "target_weight": 0.058184181581841826,
+      "effective_relative_adjustment": 0.10000000000000009,
+      "active_weight": 0.005289471052894713,
+      "target_dollars": 5818.42
+    },
+    {
+      "ticker": "XLE",
+      "return_6m": 0.08564302462230788,
+      "excess_return_vs_spy": 0.07951664001332626,
+      "benchmark_weight": 0.036196380361963806,
+      "requested_relative_adjustment": 0.0,
+      "target_weight": 0.036196380361963806,
+      "effective_relative_adjustment": 0.0,
+      "active_weight": 0.0,
+      "target_dollars": 3619.64
+    },
+    {
+      "ticker": "XLRE",
+      "return_6m": 0.04125572517439435,
+      "excess_return_vs_spy": 0.035129340565412726,
+      "benchmark_weight": 0.0187981201879812,
+      "requested_relative_adjustment": 0.0,
+      "target_weight": 0.0187981201879812,
+      "effective_relative_adjustment": 0.0,
+      "active_weight": 0.0,
+      "target_dollars": 1879.81
+    },
+    {
+      "ticker": "XLB",
+      "return_6m": 0.031813219776324786,
+      "excess_return_vs_spy": 0.02568683516734316,
+      "benchmark_weight": 0.017498250174982504,
+      "requested_relative_adjustment": 0.0,
+      "target_weight": 0.017498250174982504,
+      "effective_relative_adjustment": 0.0,
+      "active_weight": 0.0,
+      "target_dollars": 1749.82
+    },
+    {
+      "ticker": "XLU",
+      "return_6m": 0.019562534082260052,
+      "excess_return_vs_spy": 0.013436149473278425,
+      "benchmark_weight": 0.021597840215978405,
+      "requested_relative_adjustment": 0.0,
+      "target_weight": 0.021597840215978405,
+      "effective_relative_adjustment": 0.0,
+      "active_weight": 0.0,
+      "target_dollars": 2159.78
+    },
+    {
+      "ticker": "XLY",
+      "return_6m": 0.018159893532823768,
+      "excess_return_vs_spy": 0.01203350892384214,
+      "benchmark_weight": 0.09509049095090491,
+      "requested_relative_adjustment": 0.0,
+      "target_weight": 0.09509049095090491,
+      "effective_relative_adjustment": 0.0,
+      "active_weight": 0.0,
+      "target_dollars": 9509.05
+    },
+    {
+      "ticker": "XLI",
+      "return_6m": -0.028506882968154845,
+      "excess_return_vs_spy": -0.03463326757713647,
+      "benchmark_weight": 0.08219178082191782,
+      "requested_relative_adjustment": -0.1,
+      "target_weight": 0.07768676740573366,
+      "effective_relative_adjustment": -0.05481099656357391,
+      "active_weight": -0.004505013416184159,
+      "target_dollars": 7768.68
+    },
+    {
+      "ticker": "XLK",
+      "return_6m": -0.0630377773876798,
+      "excess_return_vs_spy": -0.06916416199666142,
+      "benchmark_weight": 0.35296470352964704,
+      "requested_relative_adjustment": -0.1,
+      "target_weight": 0.33361835637742066,
+      "effective_relative_adjustment": -0.05481099656357391,
+      "active_weight": -0.019346347152226384,
+      "target_dollars": 33361.84
+    },
+    {
+      "ticker": "XLC",
+      "return_6m": -0.07433786195228209,
+      "excess_return_vs_spy": -0.08046424656126372,
+      "benchmark_weight": 0.08859114088591141,
+      "requested_relative_adjustment": -0.1,
+      "target_weight": 0.08373537216725063,
+      "effective_relative_adjustment": -0.05481099656357391,
+      "active_weight": -0.00485576871866078,
+      "target_dollars": 8373.54
+    }
+  ],
+  "benchmark_comparison": {
+    "start_date": "2025-09-30",
+    "end_date": "2026-11-16",
+    "risk_free_rate": 0.03,
+    "turnover_definition": "Cumulative security buys plus sells / pre-cost equity; includes initial purchases; not annualized",
+    "metrics": {
+      "quarterly_tilt_with_rates": {
+        "total_return": 0.1509861674689552,
+        "cagr": 0.13276657652927915,
+        "volatility": 0.13781686997851478,
+        "sharpe_ratio": 0.7599284047206385,
+        "max_drawdown": -0.08129374538071421,
+        "cumulative_traded_fraction": 1.3520677247970012,
+        "ending_value": 115098.61674689552
+      },
+      "quarterly_tilt": {
+        "total_return": 0.1509861674689552,
+        "cagr": 0.13276657652927915,
+        "volatility": 0.13781686997851478,
+        "sharpe_ratio": 0.7599284047206385,
+        "max_drawdown": -0.08129374538071421,
+        "cumulative_traded_fraction": 1.3520677247970012,
+        "ending_value": 115098.61674689552
+      },
+      "SPY": {
+        "total_return": 0.11778751445201574,
+        "cagr": 0.1037529757338087,
+        "volatility": 0.13764319486629767,
+        "sharpe_ratio": 0.571978093418947,
+        "max_drawdown": -0.08884972983911443,
+        "cumulative_traded_fraction": 1.0,
+        "ending_value": 111778.75144520157
+      }
+    },
+    "cost_bps": 10,
+    "initial_investment": 100000,
+    "rebalance_frequency": "quarterly"
+  }
+}

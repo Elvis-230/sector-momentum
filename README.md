@@ -1,3 +1,15 @@
+## Main portfolio — November 17, 2026
+
+The dashboard allocates a **$100,000** starting budget across **all eleven sector ETFs**, anchored to dated S&P 500 sector weights. Rank by six-month adjusted return relative to SPY. Overweight the top three and underweight the bottom three, keeping the middle five at benchmark weight. Relative adjustments are capped at **5% when the 10Y–2Y Treasury spread is negative, or 10% otherwise**. Balance the dollar increases and decreases by shrinking the larger side; do not normalize the weights afterward. Some sectors move less than the selected cap. A 38% benchmark weight stays between 34.2% and 41.8% at the 10% setting, or between 36.1% and 39.9% at 5%.
+
+`portfolio.py` connects this model to `refresh.py` (schema 3). Budget dollars round to cents and total exactly $100,000 before costs. These are current research targets, not executed holdings. The backtest trades quarterly at the next session’s close and shows the rate-adjusted strategy, fixed-10% strategy, and SPY, including 10 bps per dollar traded. Cumulative turnover counts buys plus sells, including the initial purchase; it is not annualized.
+
+The latest bundled benchmark observation is November 16, first available to this application November 17. Historical signals cannot use that later observation. See `data/benchmark-sources.md` for dated sources, sparse historical coverage, assumed 30-day historical availability lag, and FRED current-vintage limitations. The refresh downloads current FRED data and rejects stale/missing signals. The rolling cloud price window and longer saved local history produce different comparison periods.
+
+The earlier top-three monthly result is a different strategy and should not be presented as this portfolio’s performance. Legacy research commands remain available below.
+
+---
+
 # Sector Momentum
 
 Initial implementation for Elvis Chen, November 3, 2026.

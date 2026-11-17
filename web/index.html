@@ -13,7 +13,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .swatch{display:inline-block;width:20px;border-top:3px solid}
 #backtest-summary{white-space:nowrap}
 </style></head><body><main><small>UCONN · RESEARCH PROJECT</small><h1>Sector Momentum</h1>
-<p>Daily research targets based on the provided sector momentum strategy.</p><span class="badge">DRY RUN · No orders submitted</span>
+<p>A $100,000 research portfolio holding all 11 sector ETFs, tilted around S&P 500 sector weights.</p><span class="badge">DRY RUN · No orders submitted</span>
 <section class="card" id="backtest" hidden aria-labelledby="backtest-title">
  <small>HISTORICAL SIMULATION</small>
  <h2 id="backtest-title">Strategy performance over time</h2>
@@ -27,10 +27,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
  <p><small>Both sector strategies rebalance quarterly at the next session’s close. The tilt uses mostly year-end benchmark snapshots with an assumed 30-day publication lag.</small></p>
 </section>
 <div class="card"><small>LATEST COMPLETED MARKET SESSION</small><h2 id="asof">Loading results…</h2><p id="updated"></p><p id="status" role="status">Loading the latest saved results.</p><small>Scheduled update: 5:30 PM Eastern, Monday–Friday. Market holidays are skipped. This page checks for new results every five minutes.</small></div>
-<section class="card" id="comparison" hidden><h2>Monthly strategy vs. SPY</h2><p id="comparison-period"></p><div class="scroll"><table><thead><tr><th>Strategy</th><th>Total return</th><th>CAGR</th><th>Volatility</th><th>Sharpe</th><th>Max drawdown</th><th>Cumulative traded value / equity</th></tr></thead><tbody id="comparison-metrics"></tbody></table></div><p><small>Historical simulation of the original top-three strategy. Month-end signals execute at the next session’s close. Cash earns zero. Traded value counts buys plus sells, includes initial purchases, and is not annualized.</small></p></section>
-<div class="card"><h2>Target allocation</h2><div id="allocations"></div></div>
-<div class="card"><h2>Sector rankings</h2><p><small>12–1 momentum, inverse 60-day volatility, and distance from the 200-day average are standardized and averaged equally. Sectors below their 200-day average are excluded. The top three qualifying sectors receive proportional weights.</small></p><div class="scroll"><table><thead><tr><th>ETF</th><th>12–1 momentum</th><th>Inverse volatility</th><th>200-day trend</th><th>Score</th><th>Eligibility</th></tr></thead><tbody id="rankings"></tbody></table></div></div>
-<div class="card"><h2>Project progress</h2><p>The provided scoring and allocation logic is retained. Added work includes data validation, repeatable logging, tests, this dashboard, public GCP hosting, and a scheduled after-close update.</p><p><b>Next:</b> Historical backtesting against SPY, cloud database integration, and paper-broker reconciliation. No brokerage account is connected.</p><a href="https://github.com/Elvis-230/sector-momentum">Source repository (invitation required)</a></div>
+<section class="card" id="comparison" hidden><h2>All-11-sector portfolio vs. SPY</h2><p id="comparison-period"></p><div class="scroll"><table><thead><tr><th>Strategy</th><th>Ending value</th><th>Total return</th><th>CAGR</th><th>Volatility</th><th>Sharpe</th><th>Max drawdown</th><th>Cumulative traded value / equity</th></tr></thead><tbody id="comparison-metrics"></tbody></table></div><p><small>Historical simulation starting with $100,000. Quarter-end signals execute at the next session’s close. All 11 ETFs remain in the target portfolio. Sparse dated benchmark snapshots approximate historical index weights. Traded value counts buys plus sells, includes initial purchases, and is not annualized.</small></p></section>
+<div class="card"><h2>Target allocation · $100,000</h2><p id="rate-note"></p><p id="benchmark-note"></p><small>Target dollar budgets before trading costs; these are research allocations, not executed holdings.</small><div id="allocations"></div></div>
+<div class="card"><h2>Sector rankings</h2><p><small>Ranked by six-month return relative to SPY. Overweight the top three and underweight the bottom three. The Treasury-spread rule selects a 5% relative cap when inverted and 10% otherwise. Equal dollar increases and decreases keep the total at 100%; some changes are smaller than the cap. The middle five stay at benchmark weight.</small></p><div class="scroll"><table><thead><tr><th>ETF</th><th>6-month return</th><th>Return minus SPY</th><th>Benchmark weight</th><th>Target weight</th><th>Effective adjustment</th><th>Target dollars</th></tr></thead><tbody id="rankings"></tbody></table></div></div>
+<div class="card"><h2>Project progress</h2><p>The main portfolio holds all 11 sector ETFs with benchmark-relative tilts. Added work includes data validation, repeatable logging, tests, this dashboard, public GCP hosting, and a scheduled after-close update.</p><p><b>Next:</b> Improve historical benchmark-weight coverage, cloud database integration, and paper-broker reconciliation. No brokerage account is connected.</p><a href="https://github.com/Elvis-230/sector-momentum">Source repository (invitation required)</a></div>
 <p><small>Project lead: Elvis Chen · Research signals are not return forecasts. Daily target recalculation does not place trades or automatically rebalance a portfolio. If a download fails, the last successful results remain available.</small></p></main>
 <script>
 const names={XLE:'Energy',XLV:'Healthcare',XLB:'Materials',XLK:'Technology',XLF:'Financials',XLI:'Industrials',XLP:'Consumer Staples',XLY:'Consumer Discretionary',XLC:'Communication Services',XLRE:'Real Estate',XLU:'Utilities',CASH:'Cash'};
@@ -42,6 +42,7 @@ const strategies=[
  {key:'SPY',name:'Buy-and-hold SPY',color:'#0e7465',dash:'2 5'}
 ];
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const budgetDollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
 const longDate=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'});
 let initialInvestment=100000;
 
@@ -90,7 +91,7 @@ async function loadBacktest(){
   if(response.status===404)return;
   if(!response.ok)throw Error('unavailable');
   const {equity_curve:curve,metrics,cost_bps,rebalance_count,initial_investment}=await response.json();
-  initialInvestment=initial_investment ?? 10000;
+  initialInvestment=initial_investment ?? 100000;
   if(!curve.length)throw Error('missing curve');
   period.textContent=longDate.format(new Date(curve[0].date))+' – '+
    longDate.format(new Date(curve.at(-1).date))+' · '+dollars.format(initialInvestment)+
@@ -122,13 +123,15 @@ async function update(){
  try{
   const response=await fetch('/api/results',{cache:'no-store'});if(!response.ok)throw Error('unavailable');
   const data=await response.json();
+  if(data.allocation_method!=='relative_tilt_balanced')throw Error('Portfolio update pending');
   const comparison=data.benchmark_comparison;
   document.getElementById('comparison').hidden=!comparison;
   if(comparison){
-   document.getElementById('comparison-period').textContent=comparison.start_date+' – '+comparison.end_date+' · '+comparison.cost_bps+' bps per dollar traded · '+pct(comparison.risk_free_rate)+' annual risk-free rate';
+   document.getElementById('comparison-period').textContent=comparison.start_date+' – '+comparison.end_date+' · '+dollars.format(comparison.initial_investment)+' starting value · '+comparison.cost_bps+' bps per dollar traded · '+pct(comparison.risk_free_rate)+' annual risk-free rate';
    const body=document.getElementById('comparison-metrics');body.replaceChildren();
    for(const [name,m] of Object.entries(comparison.metrics)){
-    const row=el('tr');row.append(el('th',name==='Portfolio'?'Original top-three (monthly)':'Buy-and-hold SPY'));
+    const row=el('tr');row.append(el('th',({quarterly_tilt_with_rates:'All 11 sectors · interest-rate rule',quarterly_tilt:'All 11 sectors · fixed 10% cap',SPY:'Buy-and-hold SPY'}[name]||name)));
+    row.append(el('td',dollars.format(m.ending_value)));
     for(const key of ['total_return','cagr','volatility','sharpe_ratio','max_drawdown','cumulative_traded_fraction']){
      row.append(el('td',m[key]==null?'N/A':key==='sharpe_ratio'?m[key].toFixed(2):pct(m[key])));
     }
@@ -138,14 +141,16 @@ async function update(){
   document.getElementById('asof').textContent=data.as_of;
   document.getElementById('updated').textContent=data.updated_at?'Last successful update: '+new Date(data.updated_at).toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'}):'Initial saved snapshot; first scheduled update pending.';
   const status=document.getElementById('status');status.textContent=data.stale?'Waiting for results for '+data.expected_session+'. Showing the last successful market session.':'Up to date for the latest available completed session.';status.style.color=data.stale?'#965211':'#23704d';
+  document.getElementById('rate-note').textContent='Relative adjustment limit: '+pct(data.relative_tilt)+' · 10Y minus 2Y Treasury spread: '+data.rate_signal.spread_pp.toFixed(2)+' percentage points (observation '+data.rate_signal.observation_date+').';
+  document.getElementById('benchmark-note').textContent='Benchmark available: '+data.benchmark_available_date+'. '+data.benchmark_note;
   const allocations=document.getElementById('allocations');allocations.replaceChildren();
   for(const [ticker,weight] of Object.entries(data.weights)){
-   const row=el('div');row.className='allocation';row.append(el('div',ticker+' · '+(names[ticker]||ticker)),el('strong',pct(weight)));
+   const row=el('div');row.className='allocation';row.append(el('div',ticker+' · '+(names[ticker]||ticker)),el('strong',pct(weight)+' · '+budgetDollars.format(data.factors.find(f=>f.ticker===ticker).target_dollars)));
    const track=el('div');track.className='track';const bar=el('span');bar.style.width=Math.max(0,Math.min(100,weight*100))+'%';track.append(bar);row.append(track);allocations.append(row);
   }
   const rankings=document.getElementById('rankings');rankings.replaceChildren();
-  data.factors.sort((a,b)=>b.composite_score-a.composite_score).forEach(f=>{const row=el('tr');[f.ticker,pct(f.momentum_12_1),f.inv_volatility.toFixed(2),pct(f.trend_200d),f.is_qualified?f.composite_score.toFixed(3):'Excluded',f.is_qualified?'Qualified':'Below trend'].forEach(v=>row.append(el('td',v)));rankings.append(row);});
+  data.factors.sort((a,b)=>b.excess_return_vs_spy-a.excess_return_vs_spy).forEach(f=>{const row=el('tr');[f.ticker,pct(f.return_6m),pct(f.excess_return_vs_spy),pct(f.benchmark_weight),pct(f.target_weight),pct(f.effective_relative_adjustment),budgetDollars.format(f.target_dollars)].forEach(v=>row.append(el('td',v)));rankings.append(row);});
  }catch(error){const status=document.getElementById('status');status.textContent='Unable to check for updates. Any results already displayed are from the last successful check. Please try again shortly.';status.style.color='#965211';}
 }
-loadBacktest();update();setInterval(update,300000);
+update();setInterval(update,300000);
 </script></body></html>

@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pandas_market_calendars as mcal
 
+from rates import rate_signal
 from strategy import SECTORS, allocate_weights, calculate_factors
 
 
@@ -41,11 +42,11 @@ def relative_strength(prices):
     return returns, ranked
 
 
-def tilt_targets(prices, benchmark_history, tilt=0.10):
+def tilt_targets(prices, benchmark_history, tilt=0.10, *, benchmark_as_of=None):
     """Use only observations available on or before the final price date."""
     if not np.isfinite(tilt) or not 0 <= tilt < 1:
         raise ValueError("Relative tilt must be a fraction from 0 (inclusive) to 1 (exclusive)")
-    known_benchmarks = benchmark_history.loc[:prices.index[-1]]
+    known_benchmarks = benchmark_history.loc[:benchmark_as_of if benchmark_as_of is not None else prices.index[-1]]
     if known_benchmarks.empty:
         raise ValueError("Need a benchmark snapshot available by the signal date")
     returns, ranked = relative_strength(prices)
@@ -57,9 +58,15 @@ def tilt_targets(prices, benchmark_history, tilt=0.10):
     adjustments = pd.Series(0.0, index=SECTORS)
     adjustments.loc[ranked.index[:3]] = tilt
     adjustments.loc[ranked.index[-3:]] = -tilt
-    # Normalize relative tilts because leader and laggard benchmark totals differ.
-    raw_target = benchmark * (1 + adjustments)
-    target = raw_target / raw_target.sum()
+    # Transfer the same dollar fraction in both directions. Shrink only the
+    # larger side; never exceed the chosen relative cap or alter middle sectors.
+    leaders = ranked.index[:3]
+    laggards = ranked.index[-3:]
+    transfer = tilt * min(benchmark.loc[leaders].sum(), benchmark.loc[laggards].sum())
+    active = pd.Series(0.0, index=SECTORS)
+    active.loc[leaders] = transfer * benchmark.loc[leaders] / benchmark.loc[leaders].sum()
+    active.loc[laggards] = -transfer * benchmark.loc[laggards] / benchmark.loc[laggards].sum()
+    target = benchmark + active
     return pd.DataFrame({
         "return_6m": returns.loc[ranked.index],
         "excess_return_vs_spy": ranked,
@@ -108,27 +115,17 @@ def quarterly_backtest(prices, benchmark_history=None, tilt=0.10, cost_bps=10, *
                 "benchmark_available_date": str(benchmark_history.loc[:day].index[-1].date()),
                 "sectors": sector_targets.reset_index().to_dict(orient="records"),
             }
-        rate_signal = {}
         if treasury_spread is not None:
-            # Use only observations dated before the signal to avoid same-day release timing.
-            available = treasury_spread.loc[treasury_spread.index < day]
-            if available.empty or day - available.index[-1] > pd.Timedelta(days=7):
-                raise ValueError(f"No recent Treasury spread available before {day.date()}")
-            spread = float(available.iloc[-1])
-            if not np.isfinite(spread):
-                raise ValueError(f"Invalid Treasury spread before {day.date()}")
-            scale = 0.5 if spread < 0 else 1.0
-            rate_signal = {"observation_date": str(available.index[-1].date()),
-                           "spread_pp": spread}
+            signal = rate_signal(treasury_spread, day)
+            scale = signal['tilt_multiplier']
             if one_etf:
                 portfolios["one_etf_rotation_with_rates"] = {winner: scale, "CASH": 1 - scale}
-                rate_signal["etf_weight"] = scale
+                signal['etf_weight'] = scale
             else:
-                portfolios["quarterly_tilt_with_rates"] = (
-                    sector_targets["benchmark_weight"] + scale * sector_targets["active_weight"]
-                ).to_dict()
-                rate_signal["tilt_multiplier"] = scale
-            details["treasury_spread"] = rate_signal
+                rate_targets = tilt_targets(history, benchmark_history, tilt * scale)
+                portfolios["quarterly_tilt_with_rates"] = rate_targets.target_weight.to_dict()
+                details['rate_adjusted_sectors'] = rate_targets.reset_index().to_dict(orient='records')
+            details['treasury_spread'] = signal
         targets[prices.index[i + 1]] = (day, portfolios, details)
     if not targets:
         raise ValueError("No eligible quarter-end signal after 253 sessions with a next-session price")
@@ -171,7 +168,7 @@ def quarterly_backtest(prices, benchmark_history=None, tilt=0.10, cost_bps=10, *
         "cumulative_traded_fraction": turnover,
     })
     return {"initial_investment": initial_investment, "relative_tilt": tilt,
-            "allocation_method": "relative_tilt_normalized", "rebalance_count": len(rebalances),
+            "allocation_method": "relative_tilt_balanced", "rebalance_count": len(rebalances),
             "end_date": str(prices.index[-1].date()), "cost_bps": cost_bps,
             "metrics": metrics.to_dict(orient="index"), "rebalances": rebalances,
             "equity_curve": equity_curve}
@@ -181,7 +178,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prices-csv", required=True, help="Daily adjusted closes for the 11 sectors and SPY")
     parser.add_argument("--benchmark-csv", help="Dated sector weights as fractions summing to 1, required for the benchmark tilt")
-    parser.add_argument("--tilt", type=float, default=0.10, help="Relative adjustment before normalization (default: 0.10)")
+    parser.add_argument("--tilt", type=float, default=0.10, help="Maximum relative adjustment (default: 0.10)")
     parser.add_argument("--initial-investment", type=float, default=100_000, help="Starting portfolio dollars (default: 100000)")
     parser.add_argument("--cost-bps", type=float, default=10, help="Cost per dollar traded in the backtest")
     parser.add_argument("--backtest", action="store_true", help="Simulate quarterly rebalances instead of a target preview")
@@ -215,7 +212,7 @@ def main():
             targets = tilt_targets(prices, benchmarks, args.tilt)
             targets["target_dollars"] = targets["target_weight"] * args.initial_investment
             result = {"initial_investment": args.initial_investment, "relative_tilt": args.tilt,
-                      "allocation_method": "relative_tilt_normalized",
+                      "allocation_method": "relative_tilt_balanced",
                       "as_of": str(prices.index[-1].date()),
                       "benchmark_available_date": str(benchmarks.loc[:prices.index[-1]].index[-1].date()),
                       "sectors": targets.reset_index().to_dict(orient="records")}
