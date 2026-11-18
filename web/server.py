@@ -49,6 +49,15 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path == '/healthz':
             return self.respond(b'ok', 'text/plain')
+        if path == '/api/backtest' and os.getenv('BACKTEST_RESULTS_FILE'):
+            try:
+                result = json.loads(Path(os.environ['BACKTEST_RESULTS_FILE']).read_text())
+                preview = {key: result[key] for key in ('cost_bps', 'metrics', 'equity_curve')}
+                preview['rebalance_count'] = len(result['rebalances'])
+                return self.respond(json.dumps(preview, allow_nan=False).encode(), 'application/json')
+            except (OSError, KeyError, TypeError, ValueError):
+                logging.exception('Unable to load backtest preview')
+                return self.respond(b'{"error":"Backtest results are unavailable."}', 'application/json', 503)
         if path == '/api/results':
             try:
                 result = load_result()
@@ -58,6 +67,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 logging.exception('Unable to load results')
                 return self.respond(b'{"error":"Results are temporarily unavailable. Please try again shortly."}', 'application/json', 503)
+        if path == '/rate-study.json':
+            return self.respond((ROOT/'rate-study.json').read_bytes(), 'application/json')
         if path in ('/', '/index.html'):
             return self.respond((ROOT/'index.html').read_bytes(), 'text/html; charset=utf-8')
         self.send_error(404)
@@ -73,4 +84,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    ThreadingHTTPServer(('0.0.0.0', int(os.environ.get('PORT','8080'))), Handler).serve_forever()
+    host = os.environ.get('HOST', '0.0.0.0')
+    ThreadingHTTPServer((host, int(os.environ.get('PORT','8080'))), Handler).serve_forever()

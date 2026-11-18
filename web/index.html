@@ -12,20 +12,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .backtest-legend li{display:flex;align-items:center;gap:8px}
 .swatch{display:inline-block;width:20px;border-top:3px solid}
 #backtest-summary{white-space:nowrap}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.summary-grid div{padding:12px;background:#f3f5fa;border-radius:8px}.summary-grid strong{display:block;font-size:25px}summary{cursor:pointer;font-weight:600}@media(max-width:600px){.summary-grid{grid-template-columns:1fr}}
 </style></head><body><main><small>UCONN · RESEARCH PROJECT</small><h1>Sector Momentum</h1>
 <p>A $100,000 research portfolio holding all 11 sector ETFs, tilted around S&P 500 sector weights.</p><span class="badge">DRY RUN · No orders submitted</span>
-<section class="card" id="backtest" hidden aria-labelledby="backtest-title">
- <small>HISTORICAL SIMULATION</small>
- <h2 id="backtest-title">Strategy performance over time</h2>
- <p id="backtest-period" role="status"></p>
- <div class="scroll"><svg class="backtest-chart" viewBox="0 0 960 350" id="equity-chart" role="img" aria-labelledby="equity-title equity-description">
-  <title id="equity-title">Daily simulated portfolio values</title>
-  <desc id="equity-description">Three lines compare growth from a starting investment of $100,000. Ending values, returns, and drawdowns are listed in the table below.</desc>
- </svg></div>
- <ul class="backtest-legend" id="backtest-legend"></ul>
- <div class="scroll"><table id="backtest-summary"><thead><tr><th scope="col">Strategy</th><th scope="col">Ending value</th><th scope="col">Total return</th><th scope="col">Largest drawdown</th></tr></thead><tbody></tbody></table></div>
- <p><small>Both sector strategies rebalance quarterly at the next session’s close. The tilt uses mostly year-end benchmark snapshots with an assumed 30-day publication lag.</small></p>
+<section id="slide-summary" class="card">
+<h2>Strategy &amp; results</h2>
+<p><strong>Build:</strong> Start with S&amp;P 500 weights for all 11 sector ETFs. Rank six-month performance versus SPY. Overweight the top three and underweight the bottom three, rebalancing quarterly.</p>
+<p><strong>Rate rule:</strong> Cap relative weight changes at 5% when the 10-year minus 2-year spread is negative and 10% otherwise.</p>
+<div class="summary-grid" id="headline-results"></div><p id="headline-period"></p>
+<p id="study-headline"></p>
 </section>
+<details class="card" id="rate-study"><summary>Weekly interest-rate study · all 11 sectors</summary>
+<p id="study-period"></p><label>Rate series <select id="rate-series"></select></label>
+<div class="scroll"><table><thead><tr><th>Sector ETF</th><th>Correlation</th><th>Relative return per +100 bp</th><th>Weeks</th></tr></thead><tbody id="rate-rows"></tbody></table></div>
+<p><small>Weekly changes in percentage points are paired with same-week ETF returns minus SPY. The fitted sensitivity is descriptive, and does not establish causation or predict future returns. The study uses saved adjusted prices and current-vintage FRED observations.</small></p></details>
 <div class="card"><small>LATEST COMPLETED MARKET SESSION</small><h2 id="asof">Loading results…</h2><p id="updated"></p><p id="status" role="status">Loading the latest saved results.</p><small>Scheduled update: 5:30 PM Eastern, Monday–Friday. Market holidays are skipped. This page checks for new results every five minutes.</small></div>
 <section class="card" id="comparison" hidden><h2>All-11-sector portfolio vs. SPY</h2><p id="comparison-period"></p><div class="scroll"><table><thead><tr><th>Strategy</th><th>Ending value</th><th>Total return</th><th>CAGR</th><th>Volatility</th><th>Sharpe</th><th>Max drawdown</th><th>Cumulative traded value / equity</th></tr></thead><tbody id="comparison-metrics"></tbody></table></div><p><small>Historical simulation starting with $100,000. Quarter-end signals execute at the next session’s close. All 11 ETFs remain in the target portfolio. Sparse dated benchmark snapshots approximate historical index weights. Traded value counts buys plus sells, includes initial purchases, and is not annualized.</small></p></section>
 <div class="card"><h2>Target allocation · $100,000</h2><p id="rate-note"></p><p id="benchmark-note"></p><small>Target dollar budgets before trading costs; these are research allocations, not executed holdings.</small><div id="allocations"></div></div>
@@ -36,89 +36,41 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 const names={XLE:'Energy',XLV:'Healthcare',XLB:'Materials',XLK:'Technology',XLF:'Financials',XLI:'Industrials',XLP:'Consumer Staples',XLY:'Consumer Discretionary',XLC:'Communication Services',XLRE:'Real Estate',XLU:'Utilities',CASH:'Cash'};
 const pct=v=>(v*100).toFixed(2)+'%';
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-const strategies=[
- {key:'quarterly_tilt',name:'Quarterly sector tilt',color:'#3159c9'},
- {key:'original_allocation_quarterly',name:'Original top-three strategy',color:'#a14d11',dash:'8 5'},
- {key:'SPY',name:'Buy-and-hold SPY',color:'#0e7465',dash:'2 5'}
-];
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
-const budgetDollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
-const longDate=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'});
-let initialInvestment=100000;
+const budgetDollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 
-function drawEquityChart(curve){
- const chart=document.getElementById('equity-chart');
- function mark(tag,attrs,label){
-  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
-  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
-  if(label!==undefined)node.textContent=label;
-  chart.append(node);
- }
- const left=75,right=938,top=25,bottom=311;
- const dates=curve.map(point=>Date.parse(point.date));
- const start=dates[0],end=dates.at(-1);
- const maximum=Math.max(initialInvestment,...curve.flatMap(point=>
-  strategies.map(({key})=>point[key]*initialInvestment)));
- const unit=10**Math.floor(Math.log10(maximum/5));
- const step=Math.ceil(maximum/(5*unit))*unit;
- const ceiling=Math.ceil(maximum/step)*step;
- const x=date=>left+(right-left)*(date-start)/(end-start||1);
- const y=value=>bottom-(bottom-top)*value/ceiling;
- for(let value=0;value<=ceiling;value+=step){
-  mark('line',{x1:left,x2:right,y1:y(value),y2:y(value),stroke:'#e0e5ee'});
-  mark('text',{x:left-10,y:y(value)+4,'text-anchor':'end'},dollars.format(value));
- }
- const firstYear=new Date(start).getUTCFullYear();
- const lastYear=new Date(end).getUTCFullYear();
- const yearStep=Math.max(1,Math.ceil((lastYear-firstYear)/9));
- for(let year=firstYear;year<=lastYear;year+=yearStep){
-  const tick=Math.max(start,Date.UTC(year,0,1));
-  if(tick<=end)mark('text',{x:x(tick),y:334,'text-anchor':'middle'},year);
- }
- for(const {key,color,dash} of strategies){
-  const points=curve.map((point,i)=>x(dates[i]).toFixed(2)+','+
-   y(point[key]*initialInvestment).toFixed(2)).join(' ');
-  mark('polyline',{points,fill:'none',stroke:color,'stroke-width':2.4,
-   'stroke-dasharray':dash||'none','stroke-linecap':'round','stroke-linejoin':'round'});
- }
-}
-
-async function loadBacktest(){
- const section=document.getElementById('backtest');
- const period=document.getElementById('backtest-period');
+async function loadRateStudy(){
+ const headline=document.getElementById('study-headline');
  try{
-  const response=await fetch('/api/backtest');
-  if(response.status===404)return;
-  if(!response.ok)throw Error('unavailable');
-  const {equity_curve:curve,metrics,cost_bps,rebalance_count,initial_investment}=await response.json();
-  initialInvestment=initial_investment ?? 100000;
-  if(!curve.length)throw Error('missing curve');
-  period.textContent=longDate.format(new Date(curve[0].date))+' – '+
-   longDate.format(new Date(curve.at(-1).date))+' · '+dollars.format(initialInvestment)+
-   ' starting value · '+rebalance_count+' rebalances · '+cost_bps+' bps per dollar traded';
-  drawEquityChart(curve);
-  const legend=document.getElementById('backtest-legend');
-  const tbody=document.querySelector('#backtest-summary tbody');
-  for(const {key,name,color,dash} of strategies){
-   const item=el('li');
-   const swatch=el('span');
-   swatch.className='swatch';swatch.style.borderColor=color;
-   if(dash)swatch.style.borderTopStyle=key==='SPY'?'dotted':'dashed';
-   item.append(swatch,el('span',name));
-   legend.append(item);
-   const row=el('tr');
-   const label=el('th',name);label.scope='row';
-   const {total_return,max_drawdown}=metrics[key];
-   row.append(label,el('td',dollars.format(curve.at(-1)[key]*initialInvestment)),
-    el('td',pct(total_return)),el('td',pct(max_drawdown)));
-   tbody.append(row);
+  const response=await fetch('/rate-study.json');
+  if(!response.ok)throw Error('Study unavailable');
+  const study=await response.json();
+  const select=document.getElementById('rate-series');
+  const body=document.getElementById('rate-rows');
+  for(const [key,label] of Object.entries(study.series)){
+   const option=el('option',label);option.value=key;select.append(option);
   }
- }catch(error){
-  period.textContent='Historical results are unavailable. Generate the backtest output and reload this page.';
-  section.querySelectorAll('.scroll, .backtest-legend, p:last-child').forEach(node=>node.hidden=true);
- }
- section.hidden=false;
+  select.value='DGS10';
+  function render(){
+   body.replaceChildren();
+   const rows=study.rows.filter(row=>row.series===select.value);
+   rows.sort((a,b)=>(['XLF','XLRE'].includes(b.ticker)?1:0)-(['XLF','XLRE'].includes(a.ticker)?1:0));
+   for(const row of rows){
+    const tr=el('tr');
+    for(const value of [row.ticker+' · '+names[row.ticker],row.correlation.toFixed(2),
+                        row.beta_pp_per_100bp.toFixed(2)+' pp',row.weeks])tr.append(el('td',value));
+    body.append(tr);
+   }
+  }
+  select.addEventListener('change',render);render();
+  document.getElementById('study-period').textContent=study.start+' to '+study.end;
+  const focus=study.rows.filter(row=>row.series==='DGS10'&&['XLF','XLRE'].includes(row.ticker));
+  headline.textContent='Weekly rate study · '+study.start+' to '+study.end+
+   '. 10-year yield-change correlations versus SPY-relative returns: '+
+   focus.map(row=>names[row.ticker]+' '+row.correlation.toFixed(2)).join(', ')+'.';
+ }catch(error){headline.textContent='Weekly rate study is temporarily unavailable.';}
 }
+
 async function update(){
  try{
   const response=await fetch('/api/results',{cache:'no-store'});if(!response.ok)throw Error('unavailable');
@@ -127,6 +79,20 @@ async function update(){
   const comparison=data.benchmark_comparison;
   document.getElementById('comparison').hidden=!comparison;
   if(comparison){
+   const headline=document.getElementById('headline-results');headline.replaceChildren();
+   const active=comparison.metrics.quarterly_tilt_with_rates;
+   const fixed=comparison.metrics.quarterly_tilt;
+   const spy=comparison.metrics.SPY;
+   const same=Math.abs(active.total_return-fixed.total_return)<1e-10 &&
+    Math.abs(active.cumulative_traded_fraction-fixed.cumulative_traded_fraction)<1e-10;
+   for(const [label,value] of [['Starting budget',dollars.format(comparison.initial_investment)],
+      [same?'Rate rule / fixed 10%': 'Interest-rate rule',pct(active.total_return)],
+      ['Buy-and-hold SPY',pct(spy.total_return)]]){
+    const item=el('div');item.append(el('small',label),el('strong',value));headline.append(item);
+   }
+   document.getElementById('headline-period').textContent=comparison.start_date+' to '+comparison.end_date+
+    ' · '+comparison.cost_bps+' bps per dollar traded'+(same?' · Both tilt variants matched over this window.': ' · Fixed 10%: '+pct(fixed.total_return));
+
    document.getElementById('comparison-period').textContent=comparison.start_date+' – '+comparison.end_date+' · '+dollars.format(comparison.initial_investment)+' starting value · '+comparison.cost_bps+' bps per dollar traded · '+pct(comparison.risk_free_rate)+' annual risk-free rate';
    const body=document.getElementById('comparison-metrics');body.replaceChildren();
    for(const [name,m] of Object.entries(comparison.metrics)){
@@ -152,5 +118,5 @@ async function update(){
   data.factors.sort((a,b)=>b.excess_return_vs_spy-a.excess_return_vs_spy).forEach(f=>{const row=el('tr');[f.ticker,pct(f.return_6m),pct(f.excess_return_vs_spy),pct(f.benchmark_weight),pct(f.target_weight),pct(f.effective_relative_adjustment),budgetDollars.format(f.target_dollars)].forEach(v=>row.append(el('td',v)));rankings.append(row);});
  }catch(error){const status=document.getElementById('status');status.textContent='Unable to check for updates. Any results already displayed are from the last successful check. Please try again shortly.';status.style.color='#965211';}
 }
-update();setInterval(update,300000);
+loadRateStudy();update();setInterval(update,300000);
 </script></body></html>

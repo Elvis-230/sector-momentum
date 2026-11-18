@@ -1,0 +1,398 @@
+{
+  "start": "2018-06-29",
+  "end": "2026-11-06",
+  "series": {
+    "EFFR": "Overnight fed funds",
+    "DGS2": "2-year Treasury",
+    "DGS5": "5-year Treasury",
+    "DGS10": "10-year Treasury",
+    "DGS30": "30-year Treasury"
+  },
+  "rows": [
+    {
+      "ticker": "XLK",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": 0.005192954093839899,
+      "beta_pp_per_100bp": 0.0724304453892799
+    },
+    {
+      "ticker": "XLF",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": 0.04616112990507078,
+      "beta_pp_per_100bp": 0.755108290751351
+    },
+    {
+      "ticker": "XLV",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": -0.007876887126520838,
+      "beta_pp_per_100bp": -0.1348809674876296
+    },
+    {
+      "ticker": "XLE",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": 0.03285135657886753,
+      "beta_pp_per_100bp": 1.1474367220304542
+    },
+    {
+      "ticker": "XLI",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": 0.11024587390198876,
+      "beta_pp_per_100bp": 1.3735345158870778
+    },
+    {
+      "ticker": "XLP",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": -0.01882158452350936,
+      "beta_pp_per_100bp": -0.32909462650520055
+    },
+    {
+      "ticker": "XLY",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": -0.061390464388492647,
+      "beta_pp_per_100bp": -0.838399407360975
+    },
+    {
+      "ticker": "XLC",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": -0.05015821174806821,
+      "beta_pp_per_100bp": -0.7058941403762096
+    },
+    {
+      "ticker": "XLRE",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": 0.05231695596899361,
+      "beta_pp_per_100bp": 1.024436413913113
+    },
+    {
+      "ticker": "XLB",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": -0.017636318745218642,
+      "beta_pp_per_100bp": -0.2924717846277179
+    },
+    {
+      "ticker": "XLU",
+      "series": "EFFR",
+      "weeks": 437,
+      "correlation": -0.00014216697816012044,
+      "beta_pp_per_100bp": -0.003162011575125873
+    },
+    {
+      "ticker": "XLK",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": 0.00237481972875989,
+      "beta_pp_per_100bp": 0.02948552408846984
+    },
+    {
+      "ticker": "XLF",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": 0.18600327490640017,
+      "beta_pp_per_100bp": 2.7084756141310065
+    },
+    {
+      "ticker": "XLV",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.10716295798209431,
+      "beta_pp_per_100bp": -1.6334741798599302
+    },
+    {
+      "ticker": "XLE",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": 0.18540852256841178,
+      "beta_pp_per_100bp": 5.764699330812052
+    },
+    {
+      "ticker": "XLI",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": 0.10356637910195697,
+      "beta_pp_per_100bp": 1.148596680074537
+    },
+    {
+      "ticker": "XLP",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.14611442538380248,
+      "beta_pp_per_100bp": -2.27420303225431
+    },
+    {
+      "ticker": "XLY",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.10975207247881932,
+      "beta_pp_per_100bp": -1.3342410704657401
+    },
+    {
+      "ticker": "XLC",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.11462780739637816,
+      "beta_pp_per_100bp": -1.4360152387555767
+    },
+    {
+      "ticker": "XLRE",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.27653769778173104,
+      "beta_pp_per_100bp": -4.8202372469160615
+    },
+    {
+      "ticker": "XLB",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.03845719626403251,
+      "beta_pp_per_100bp": -0.5677082238201568
+    },
+    {
+      "ticker": "XLU",
+      "series": "DGS2",
+      "weeks": 437,
+      "correlation": -0.19657967045269634,
+      "beta_pp_per_100bp": -3.8920181487900827
+    },
+    {
+      "ticker": "XLK",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.011048977060105991,
+      "beta_pp_per_100bp": -0.13218739111903857
+    },
+    {
+      "ticker": "XLF",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": 0.2197383157285565,
+      "beta_pp_per_100bp": 3.083187143904128
+    },
+    {
+      "ticker": "XLV",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.12209129489120336,
+      "beta_pp_per_100bp": -1.7932549453041708
+    },
+    {
+      "ticker": "XLE",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": 0.22198757072074887,
+      "beta_pp_per_100bp": 6.65066974124494
+    },
+    {
+      "ticker": "XLI",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": 0.10547319204328184,
+      "beta_pp_per_100bp": 1.1271471305935585
+    },
+    {
+      "ticker": "XLP",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.152603275297701,
+      "beta_pp_per_100bp": -2.2887046435754215
+    },
+    {
+      "ticker": "XLY",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.12411538622688963,
+      "beta_pp_per_100bp": -1.4539080936114332
+    },
+    {
+      "ticker": "XLC",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.07586043297632974,
+      "beta_pp_per_100bp": -0.9157441152950669
+    },
+    {
+      "ticker": "XLRE",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.3333186401807735,
+      "beta_pp_per_100bp": -5.598393601690337
+    },
+    {
+      "ticker": "XLB",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.04071980677206596,
+      "beta_pp_per_100bp": -0.5792193092327597
+    },
+    {
+      "ticker": "XLU",
+      "series": "DGS5",
+      "weeks": 437,
+      "correlation": -0.2333059141865857,
+      "beta_pp_per_100bp": -4.4509401878292545
+    },
+    {
+      "ticker": "XLK",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.04608379760787862,
+      "beta_pp_per_100bp": -0.582306742716935
+    },
+    {
+      "ticker": "XLF",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": 0.26829295979286316,
+      "beta_pp_per_100bp": 3.975932205911465
+    },
+    {
+      "ticker": "XLV",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.1460797226944758,
+      "beta_pp_per_100bp": -2.2661198343904307
+    },
+    {
+      "ticker": "XLE",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": 0.2559339862546219,
+      "beta_pp_per_100bp": 8.098419760027046
+    },
+    {
+      "ticker": "XLI",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": 0.11976154901961686,
+      "beta_pp_per_100bp": 1.3517348899402117
+    },
+    {
+      "ticker": "XLP",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.16659933200209362,
+      "beta_pp_per_100bp": -2.6389718067922243
+    },
+    {
+      "ticker": "XLY",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.10150523022390237,
+      "beta_pp_per_100bp": -1.2558430040521844
+    },
+    {
+      "ticker": "XLC",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.026766759398480222,
+      "beta_pp_per_100bp": -0.3412637929900678
+    },
+    {
+      "ticker": "XLRE",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.3540347143091538,
+      "beta_pp_per_100bp": -6.2803706375853485
+    },
+    {
+      "ticker": "XLB",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.0032124125839357804,
+      "beta_pp_per_100bp": -0.04826188053638038
+    },
+    {
+      "ticker": "XLU",
+      "series": "DGS10",
+      "weeks": 437,
+      "correlation": -0.27021165965655813,
+      "beta_pp_per_100bp": -5.444596429354958
+    },
+    {
+      "ticker": "XLK",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": -0.0548746331796888,
+      "beta_pp_per_100bp": -0.7377237412374144
+    },
+    {
+      "ticker": "XLF",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": 0.27055226825003986,
+      "beta_pp_per_100bp": 4.265789734903098
+    },
+    {
+      "ticker": "XLV",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": -0.14021473178049323,
+      "beta_pp_per_100bp": -2.314222721888197
+    },
+    {
+      "ticker": "XLE",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": 0.2664102297065322,
+      "beta_pp_per_100bp": 8.968953885183597
+    },
+    {
+      "ticker": "XLI",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": 0.12012184192172565,
+      "beta_pp_per_100bp": 1.4424961858147143
+    },
+    {
+      "ticker": "XLP",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": -0.1661926704024419,
+      "beta_pp_per_100bp": -2.8008634257286986
+    },
+    {
+      "ticker": "XLY",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": -0.09426916802816435,
+      "beta_pp_per_100bp": -1.2408954033679143
+    },
+    {
+      "ticker": "XLC",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": 0.011304902090962732,
+      "beta_pp_per_100bp": 0.153348592863369
+    },
+    {
+      "ticker": "XLRE",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": -0.3430368752205178,
+      "beta_pp_per_100bp": -6.474389238224734
+    },
+    {
+      "ticker": "XLB",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": 0.018783576842712157,
+      "beta_pp_per_100bp": 0.30024085573597326
+    },
+    {
+      "ticker": "XLU",
+      "series": "DGS30",
+      "weeks": 437,
+      "correlation": -0.2825870303825767,
+      "beta_pp_per_100bp": -6.058043761229541
+    }
+  ]
+}
